@@ -119,6 +119,8 @@ export function bindVelocityBlur(
     start?: string;
     end?: string;
     scrub?: boolean | number;
+    /** Allow lighter blur on small/touch viewports (still motion-safe gated). */
+    allowMobile?: boolean;
   } = {}
 ): () => void {
   const {
@@ -130,9 +132,14 @@ export function bindVelocityBlur(
     start = "top bottom",
     end = "bottom top",
     scrub = true,
+    allowMobile = false,
   } = options;
 
-  if (!canUseHeavyMotion()) return () => {};
+  if (allowMobile) {
+    if (prefersReducedMotion() || (navigator.hardwareConcurrency || 4) <= 2) return () => {};
+  } else if (!canUseHeavyMotion()) {
+    return () => {};
+  }
 
   const state = { blur: 0, shift: 0, scale: 1 };
   const apply = () => {

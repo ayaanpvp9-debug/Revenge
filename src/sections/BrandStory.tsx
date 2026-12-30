@@ -81,6 +81,28 @@ export default function BrandStory() {
 
     mm.add("(max-width: 900px)", () => {
       const ctx = gsap.context(() => {
+        const words = root.current?.querySelectorAll(".brandstory__word");
+        if (words && words.length) {
+          gsap.fromTo(
+            words,
+            { opacity: 0.13 },
+            {
+              opacity: 1,
+              ease: "none",
+              stagger: 0.05,
+              scrollTrigger: { trigger: root.current, start: "top 78%", end: "bottom 42%", scrub: true },
+            }
+          );
+        }
+        gsap.fromTo(
+          media.current,
+          { clipPath: "inset(9% 5% 9% 5%)" },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            ease: "none",
+            scrollTrigger: { trigger: root.current, start: "top bottom", end: "top top+=40%", scrub: true },
+          }
+        );
         gsap.fromTo(
           media.current!.querySelector("img")!,
           { scale: 1.22 },

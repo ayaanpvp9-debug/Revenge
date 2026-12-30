@@ -1005,3 +1005,139 @@
     display: none;
   }
 }
+
+/* ==========================================================================
+   MOBILE MOTION PASS + VIRAL MARQUEE
+   Touch-first adaptations: sticky stacking service cards, swipe gallery,
+   parallax rooms for imagery, velocity-reactive marquee strips.
+   ========================================================================== */
+
+/* ---------- Velocity marquee ---------- */
+.marquee {
+  overflow: hidden;
+  border-block: 1px solid var(--line-dark);
+  padding-block: clamp(1rem, 2.6vw, 1.9rem);
+  background: var(--ivory);
+}
+
+.marquee--dark {
+  background: var(--ink);
+  border-color: var(--line-light);
+}
+
+.marquee__track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.marquee__half {
+  display: flex;
+  align-items: center;
+  gap: clamp(2rem, 4.5vw, 4.5rem);
+  padding-right: clamp(2rem, 4.5vw, 4.5rem);
+}
+
+.marquee__cell {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(2rem, 4.5vw, 4.5rem);
+}
+
+.marquee__word {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(2.1rem, 6vw, 4.8rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--espresso);
+}
+
+.marquee--dark .marquee__word {
+  color: var(--ivory);
+}
+
+.marquee__word--outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(36, 28, 25, 0.55);
+  font-style: italic;
+}
+
+.marquee--dark .marquee__word--outline {
+  -webkit-text-stroke: 1px rgba(245, 240, 232, 0.5);
+}
+
+.marquee__sep {
+  flex: 0 0 auto;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--champagne);
+  transform: rotate(45deg);
+}
+
+/* ---------- Services mobile: sticky stacking cards ---------- */
+@media (max-width: 900px) {
+  .svc-row {
+    position: sticky;
+    top: 5.4rem;
+    display: block;
+    margin-bottom: 9vh;
+    padding: 0.9rem 0.9rem 1.7rem;
+    border: 1px solid var(--line-light);
+    background: #1e1714;
+    will-change: transform, filter;
+  }
+
+  .svc-row__media {
+    aspect-ratio: 16 / 10;
+    margin-bottom: 1.2rem;
+  }
+
+  .svc-row__media img {
+    will-change: transform, filter;
+  }
+
+  /* Experience mobile imagery gets parallax headroom */
+  .experience-mobile__item img {
+    height: 120%;
+    top: -10%;
+    will-change: transform;
+  }
+}
+
+/* ---------- Gallery mobile: swipeable film strip ---------- */
+@media (max-width: 900px) {
+  .gal-m__track {
+    display: flex;
+    gap: 1.1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    padding-bottom: 0.6rem;
+  }
+
+  .gal-m__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gal-m__item {
+    flex: 0 0 76vw;
+    width: auto;
+    margin-bottom: 0;
+    scroll-snap-align: center;
+  }
+
+  .gal-m__item:nth-child(even) {
+    margin-left: 0;
+    width: auto;
+  }
+
+  .gal-m__media img {
+    will-change: filter, transform;
+  }
+}

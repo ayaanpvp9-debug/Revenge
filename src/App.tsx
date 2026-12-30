@@ -16,6 +16,8 @@ import Testimonials from "./sections/Testimonials";
 import Booking from "./sections/Booking";
 import Contact from "./sections/Contact";
 import Footer from "./sections/Footer";
+import Marquee from "./components/Marquee";
+import { SERVICES } from "./data/site";
 
 export default function App() {
   const [revealed, setRevealed] = useState(false);
@@ -102,6 +104,7 @@ export default function App() {
       <main>
         <Hero revealed={revealed} onOpenBooking={openBooking} />
         <BrandStory />
+        <Marquee items={["Beauty Is An Art", "Maison Aurelle", "Timeless Elegance", "Contemporary Beauty"]} />
         <About />
         <Services onOpenBooking={openBooking} />
         <Gallery />
@@ -111,6 +114,11 @@ export default function App() {
         <Booking requestedServiceId={bookingServiceId} requestKey={bookingRequestKey} />
         <Contact />
       </main>
+      <Marquee
+        dark
+        label="The rituals"
+        items={SERVICES.slice(0, 4).map((s) => s.title)}
+      />
 
       <Footer onOpenBooking={openBooking} />
     </>

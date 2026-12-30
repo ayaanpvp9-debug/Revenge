@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { gsap, EASE, prefersReducedMotion, scrollTo } from "../lib/motion";
+import { gsap, EASE, bindVelocityBlur, prefersReducedMotion, scrollTo } from "../lib/motion";
 import { DisplacementStage } from "../lib/webgl";
 import { SERVICES } from "../data/site";
 import SplitText from "../components/SplitText";
@@ -120,10 +120,12 @@ export default function Services({ onOpenBooking }: ServicesProps) {
 
     mm.add("(max-width: 900px)", () => {
       const ctx = gsap.context(() => {
-        root.current?.querySelectorAll<HTMLElement>("[data-svc-row]").forEach((row) => {
+        const rows = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-svc-row]") ?? []);
+        rows.forEach((row, i) => {
+          // Entrance with directional blur settle
           gsap.fromTo(
             row,
-            { y: 38, opacity: 0, filter: "blur(8px)" },
+            { y: 46, opacity: 0, filter: "blur(8px)" },
             {
               y: 0,
               opacity: 1,
@@ -131,12 +133,36 @@ export default function Services({ onOpenBooking }: ServicesProps) {
               duration: 1,
               ease: EASE.expo,
               clearProps: "filter",
-              scrollTrigger: { trigger: row, start: "top 92%", once: true },
+              scrollTrigger: { trigger: row, start: "top 94%", once: true },
             }
           );
+          // Stacked-card depth: each covered card recedes and dims
+          if (i < rows.length - 1) {
+            gsap.to(row, {
+              scale: 0.93,
+              filter: "brightness(0.7)",
+              ease: "none",
+              scrollTrigger: {
+                trigger: rows[i + 1],
+                start: "top bottom",
+                end: "top top+=150",
+                scrub: true,
+              },
+            });
+          }
         });
       }, root);
-      return () => ctx.revert();
+      // Touch-friendly velocity blur on the photography (lighter, still gated)
+      const cleanups: (() => void)[] = [];
+      root.current?.querySelectorAll<HTMLElement>(".svc-row__media img").forEach((img) => {
+        cleanups.push(
+          bindVelocityBlur(img, { axis: "y", maxBlur: 3, maxShift: 8, sensitivity: 300, allowMobile: true })
+        );
+      });
+      return () => {
+        cleanups.forEach((fn) => fn());
+        ctx.revert();
+      };
     });
 
     return () => mm.revert();

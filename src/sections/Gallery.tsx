@@ -18,6 +18,7 @@ export default function Gallery() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const lightboxImg = useRef<HTMLImageElement>(null);
   const lightboxRoot = useRef<HTMLDivElement>(null);
+  const mobileTrackRef = useRef<HTMLDivElement>(null);
 
   const closeLightbox = useCallback(() => setLightboxIndex(null), []);
 
@@ -102,6 +103,38 @@ export default function Gallery() {
     });
 
     return () => mm.revert();
+  }, [reduced]);
+
+  /* Swipe velocity blur for the mobile film strip */
+  useEffect(() => {
+    const track = mobileTrackRef.current;
+    if (!track || reduced) return;
+    const imgs = Array.from(track.querySelectorAll<HTMLElement>(".gal-m__media img"));
+    const proxy = { blur: 0 };
+    const blurTo = gsap.quickTo(proxy, "blur", {
+      duration: 0.35,
+      ease: "power3.out",
+      onUpdate: () => {
+        const f = `blur(${proxy.blur.toFixed(2)}px)`;
+        imgs.forEach((img) => {
+          img.style.filter = f;
+        });
+      },
+    });
+    let lastX = track.scrollLeft;
+    let idle: number | undefined;
+    const onScroll = () => {
+      const dx = Math.abs(track.scrollLeft - lastX);
+      lastX = track.scrollLeft;
+      blurTo(Math.min(7, dx / 2.5));
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => blurTo(0), 150);
+    };
+    track.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      track.removeEventListener("scroll", onScroll);
+      window.clearTimeout(idle);
+    };
   }, [reduced]);
 
   /* Lightbox open / navigate animation */
@@ -237,6 +270,7 @@ export default function Gallery() {
             </h2>
           </div>
 
+          <div className="gal-m__track" ref={mobileTrackRef}>
           {GALLERY_ITEMS.map((item, i) => (
             <button
               key={item.id}
@@ -255,6 +289,10 @@ export default function Gallery() {
               </span>
             </button>
           ))}
+          </div>
+          <p className="eyebrow" style={{ color: "var(--champagne)", marginTop: "1.4rem" }}>
+            Swipe to traverse — tap a frame to enlarge
+          </p>
         </div>
       </div>
 

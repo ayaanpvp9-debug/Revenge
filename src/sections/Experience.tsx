@@ -134,6 +134,16 @@ export default function Experience() {
         );
         if (img) {
           tl.fromTo(img, { scale: 1.22 }, { scale: 1, duration: 1.6, ease: "expo.out" }, 0);
+          // Continuous scroll parallax while the scene crosses the viewport
+          gsap.fromTo(
+            img,
+            { yPercent: -5 },
+            {
+              yPercent: 5,
+              ease: "none",
+              scrollTrigger: { trigger: item, start: "top bottom", end: "bottom top", scrub: true },
+            }
+          );
         }
         if (copy) {
           tl.fromTo(
