@@ -4,6 +4,9 @@ import type Lenis from "lenis";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Prevents ScrollTrigger jumps when mobile browser chrome shows/hides
+ScrollTrigger.config({ ignoreMobileResize: true });
+
 export { gsap, ScrollTrigger };
 
 export const EASE = {

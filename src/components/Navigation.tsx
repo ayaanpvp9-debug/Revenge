@@ -25,6 +25,7 @@ export default function Navigation({ revealed, onOpenBooking }: NavigationProps)
   const [menuIdx, setMenuIdx] = useState(0);
   const nav = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 70);
@@ -62,6 +63,20 @@ export default function Navigation({ revealed, onOpenBooking }: NavigationProps)
       );
     });
     return () => triggers.forEach((t) => t.kill());
+  }, []);
+
+  // Champagne scroll-progress hairline
+  useEffect(() => {
+    if (!progressRef.current) return;
+    const tween = gsap.to(progressRef.current, {
+      scaleX: 1,
+      ease: "none",
+      scrollTrigger: { start: 0, end: "max", scrub: 0.3 },
+    });
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
   }, []);
 
   // Full-screen mobile menu animation
@@ -179,6 +194,9 @@ export default function Navigation({ revealed, onOpenBooking }: NavigationProps)
               <span />
             </button>
           </div>
+        </div>
+        <div className="site-nav__progress" aria-hidden="true">
+          <span ref={progressRef} />
         </div>
       </header>
 

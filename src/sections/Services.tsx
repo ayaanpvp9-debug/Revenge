@@ -32,6 +32,8 @@ export default function Services({ onOpenBooking }: ServicesProps) {
   const [webglOk, setWebglOk] = useState(false);
   const root = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageWrapRef = useRef<HTMLDivElement>(null);
+  const ghostRef = useRef<HTMLSpanElement>(null);
   const stageRef = useRef<DisplacementStage | null>(null);
   const segFillRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const stRef = useRef<{ start: number; end: number } | null>(null);
@@ -115,6 +117,15 @@ export default function Services({ onOpenBooking }: ServicesProps) {
             },
           },
         });
+        if (stageWrapRef.current) {
+          // Slow cinematic breathing zoom across the whole pin
+          tween.fromTo(
+            stageWrapRef.current,
+            { scale: 1.02 },
+            { scale: 1.1, ease: "none", duration: 1 },
+            0
+          );
+        }
         stRef.current = tween.scrollTrigger ?? null;
       }, root);
       return () => ctx.revert();
@@ -123,6 +134,43 @@ export default function Services({ onOpenBooking }: ServicesProps) {
 
     return () => mm.revert();
   }, [reduced]);
+
+  /* Mouse-tilt parallax on the stage (fine pointers only) */
+  useEffect(() => {
+    const rootEl = root.current;
+    const wrap = stageWrapRef.current;
+    if (!rootEl || !wrap || reduced) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+
+    const rx = gsap.quickTo(wrap, "rotationX", { duration: 0.9, ease: "power3.out" });
+    const ry = gsap.quickTo(wrap, "rotationY", { duration: 0.9, ease: "power3.out" });
+    const gx = ghostRef.current ? gsap.quickTo(ghostRef.current, "x", { duration: 1.1, ease: "power3.out" }) : null;
+    const gy = ghostRef.current ? gsap.quickTo(ghostRef.current, "y", { duration: 1.1, ease: "power3.out" }) : null;
+
+    const onMove = (e: MouseEvent) => {
+      const r = rootEl.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width - 0.5;
+      const ny = (e.clientY - r.top) / r.height - 0.5;
+      ry(nx * 4);
+      rx(-ny * 3);
+      gx?.(-nx * 28);
+      gy?.(-ny * 18);
+    };
+
+    rootEl.addEventListener("mousemove", onMove, { passive: true });
+    return () => {
+      rootEl.removeEventListener("mousemove", onMove);
+      gsap.set(wrap, { rotationX: 0, rotationY: 0 });
+      if (ghostRef.current) gsap.set(ghostRef.current, { x: 0, y: 0 });
+    };
+  }, [reduced]);
+
+  /* Hovering a ritual name previews its photograph (image only) */
+  const previewService = (i: number) => {
+    if (!stageRef.current || !webglOk || i === prevIdxRef.current) return;
+    const dir = i > prevIdxRef.current ? 1 : -1;
+    void stageRef.current.transitionTo(SERVICES[i].image, 650, { mode: 1, dir });
+  };
 
   const jumpTo = (idx: number) => {
     const st = stRef.current;
@@ -140,6 +188,7 @@ export default function Services({ onOpenBooking }: ServicesProps) {
     <section className="svc" id="rituals" ref={root} aria-label="Services — The Rituals">
       {/* ---------- Desktop cinematic scene ---------- */}
       <div className="svc-cine frame-corners">
+        <div className="svc-cine__stage" ref={stageWrapRef}>
         <img
           className="svc-cine__fallback"
           src={active.image}
@@ -154,9 +203,12 @@ export default function Services({ onOpenBooking }: ServicesProps) {
           aria-hidden="true"
           style={{ opacity: webglOk ? 1 : 0 }}
         />
+        </div>
         <div className="svc-cine__scrim" aria-hidden="true" />
-        <span className="svc-cine__ghost ghost-outline" key={active.id} aria-hidden="true">
-          {active.num}
+        <span className="svc-cine__ghostwrap" ref={ghostRef} aria-hidden="true">
+          <span className="svc-cine__ghost ghost-outline" key={active.id}>
+            {active.num}
+          </span>
         </span>
 
         <nav className="svc-cine__index" aria-label="Ritual index">
@@ -167,6 +219,10 @@ export default function Services({ onOpenBooking }: ServicesProps) {
               className={`svc-cine__index-btn${i === activeIdx ? " is-active" : ""}`}
               aria-current={i === activeIdx ? "true" : undefined}
               data-cursor="VIEW"
+              onMouseEnter={() => previewService(i)}
+              onMouseLeave={() => previewService(activeIdx)}
+              onFocus={() => previewService(i)}
+              onBlur={() => previewService(activeIdx)}
               onClick={() => jumpTo(i)}
             >
               <span>{service.title}</span>

@@ -272,7 +272,7 @@
   right: 1%;
   z-index: 1;
   font-size: clamp(11rem, 26vw, 28rem);
-  animation: svc-ghost-in 1.1s var(--ease-out-expo) both;
+  animation: svc-ghost-in 1.1s var(--ease-out-expo);
 }
 
 @keyframes svc-ghost-in {
@@ -966,4 +966,96 @@
   background:
     linear-gradient(90deg, rgba(21, 21, 21, 0.72), rgba(21, 21, 21, 0.15)),
     linear-gradient(0deg, rgba(21, 21, 21, 0.55), transparent 50%);
+}
+
+/* ---------- Polish: progress hairline, shine sweeps, stage depth ---------- */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ink);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a3a2e;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8a7252;
+}
+
+/* Champagne scroll-progress hairline inside the fixed header */
+.site-nav__progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.site-nav__progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--champagne), var(--champagne-light));
+  transform: scaleX(0);
+  transform-origin: left;
+  will-change: transform;
+}
+
+/* Services stage depth for mouse tilt */
+.svc-cine {
+  perspective: 1400px;
+}
+
+.svc-cine__stage {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* Light-sweep sheen across photography on hover */
+.gal-h__media {
+  position: relative;
+}
+
+.gal-h__media::after,
+.expert__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 42%, rgba(245, 240, 232, 0.16) 50%, transparent 58%);
+  transform: translateX(-130%);
+  transition: transform 1.15s var(--ease-out-expo);
+  pointer-events: none;
+}
+
+.gal-h__item:hover .gal-h__media::after,
+.expert:hover .expert__media::after {
+  transform: translateX(130%);
+}
+
+/* Ghost numeral: stable parallax wrapper, animated inner numeral */
+.svc-cine__ghostwrap {
+  position: absolute;
+  top: 6%;
+  right: 1%;
+  z-index: 1;
+  will-change: transform;
+}
+
+.svc-cine__ghost {
+  position: relative;
+  top: auto;
+  right: auto;
+  display: block;
 }
