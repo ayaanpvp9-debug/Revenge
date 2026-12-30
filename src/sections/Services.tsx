@@ -71,6 +71,11 @@ export default function Services({ onOpenBooking }: ServicesProps) {
     stageRef.current?.transitionTo(SERVICES[activeIdx].image, 1200, { mode: 1, dir });
 
     if (!root.current || reduced) return;
+    const rail = root.current.querySelector<HTMLElement>(".svc-cine__index");
+    const railBtn = root.current.querySelector<HTMLElement>(".svc-cine__index-btn.is-active");
+    if (rail && railBtn && rail.scrollWidth > rail.clientWidth) {
+      railBtn.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    }
     const chars = root.current.querySelectorAll(".svc-cine__title [data-char]");
     const bits = root.current.querySelectorAll("[data-svc-bit]");
     if (chars.length) {
@@ -94,7 +99,11 @@ export default function Services({ onOpenBooking }: ServicesProps) {
     if (!root.current || reduced) return;
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 0px)", () => {
+    // Pin only when the viewport is tall enough to fit the whole stack;
+    // shorter viewports (landscape phones) flow unpinned — see the
+    // (max-height: 560px) rules in cinematic.css. Tap navigation
+    // (jumpTo fallback / setActiveIdx) still traverses every ritual.
+    mm.add("(min-height: 561px)", () => {
       const ctx = gsap.context(() => {
         const tween = gsap.timeline({
           defaults: { ease: "none" },
