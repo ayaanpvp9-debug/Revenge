@@ -1,146 +1,118 @@
-import { useEffect, useRef, useState } from "react";
-import { motion, MotionConfig } from "framer-motion";
-import {
-  Hero,
-  Portrait,
-  WhatHappens,
-  StreetBand,
-  LightStaysOn,
-  Footer,
-  EASE,
-} from "./sections";
-
-function Clock() {
-  const [t, setT] = useState(() => new Date());
-  useEffect(() => {
-    const id = window.setInterval(() => setT(new Date()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  const hh = String(t.getHours()).padStart(2, "0");
-  const mm = String(t.getMinutes()).padStart(2, "0");
-  const ss = String(t.getSeconds()).padStart(2, "0");
-  return (
-    <span className="num label hidden text-sand/80 sm:block" aria-label="local time">
-      {hh}:{mm}
-      <span className="text-sand/55">:{ss}</span>
-    </span>
-  );
-}
+import { useCallback, useEffect, useRef, useState } from "react";
+import Lenis from "lenis";
+import { gsap, ScrollTrigger, setLenis, scrollTo, prefersReducedMotion } from "./lib/motion";
+import MotionFilters from "./components/MotionFilters";
+import Preloader from "./components/Preloader";
+import CustomCursor from "./components/CustomCursor";
+import Navigation from "./components/Navigation";
+import Hero from "./sections/Hero";
+import Manifesto from "./sections/Manifesto";
+import About from "./sections/About";
+import Services from "./sections/Services";
+import Gallery from "./sections/Gallery";
+import Experts from "./sections/Experts";
+import Experience from "./sections/Experience";
+import Testimonials from "./sections/Testimonials";
+import Booking from "./sections/Booking";
+import Contact from "./sections/Contact";
+import Footer from "./sections/Footer";
 
 export default function App() {
-  const [lights, setLights] = useState(true);
-  const glowRef = useRef<HTMLDivElement>(null);
+  const [revealed, setRevealed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [bookingServiceId, setBookingServiceId] = useState<string | null>(null);
+  const [bookingRequestKey, setBookingRequestKey] = useState(0);
+  const lenisRef = useRef<Lenis | null>(null);
 
-  /* warm pool of lamplight that follows the cursor */
+  // Lenis smooth scroll synced with GSAP's ticker + ScrollTrigger
   useEffect(() => {
-    if (!window.matchMedia("(pointer: fine)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    let x = -600;
-    let y = -600;
-    const paint = () => {
-      raf = 0;
-      if (glowRef.current) {
-        glowRef.current.style.transform = `translate3d(${x - 300}px, ${y - 300}px, 0)`;
-        glowRef.current.style.opacity = "1";
-      }
-    };
-    const onMove = (e: MouseEvent) => {
-      x = e.clientX;
-      y = e.clientY;
-      if (!raf) raf = window.requestAnimationFrame(paint);
-    };
-    window.addEventListener("mousemove", onMove, { passive: true });
+    if (prefersReducedMotion()) {
+      setLenis(null);
+      return;
+    }
+
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      touchMultiplier: 1.4,
+    });
+    lenisRef.current = lenis;
+    setLenis(lenis);
+
+    lenis.on("scroll", ScrollTrigger.update);
+    const raf = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(raf);
+    gsap.ticker.lagSmoothing(0);
+
     return () => {
-      window.removeEventListener("mousemove", onMove);
-      if (raf) window.cancelAnimationFrame(raf);
+      gsap.ticker.remove(raf);
+      lenis.destroy();
+      lenisRef.current = null;
+      setLenis(null);
     };
   }, []);
 
+  // Lock scroll while the preloader is on screen
+  useEffect(() => {
+    document.body.classList.toggle("is-locked", !revealed);
+    if (revealed) {
+      lenisRef.current?.start();
+    } else {
+      lenisRef.current?.stop();
+    }
+    return () => document.body.classList.remove("is-locked");
+  }, [revealed]);
+
+  // Recalculate triggers once everything (fonts/images) has settled
+  useEffect(() => {
+    const refresh = () => ScrollTrigger.refresh();
+    const t1 = window.setTimeout(refresh, 700);
+    const t2 = window.setTimeout(refresh, 2200);
+    window.addEventListener("load", refresh);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("load", refresh);
+    };
+  }, [loaded]);
+
+  const handleReveal = useCallback(() => setRevealed(true), []);
+  const handleLoaded = useCallback(() => {
+    setLoaded(true);
+    setRevealed(true);
+    window.setTimeout(() => ScrollTrigger.refresh(), 80);
+  }, []);
+
+  const openBooking = useCallback((serviceId?: string) => {
+    if (serviceId) setBookingServiceId(serviceId);
+    setBookingRequestKey((k) => k + 1);
+    window.setTimeout(() => scrollTo("#booking", -10), 60);
+  }, []);
+
   return (
-    <MotionConfig reducedMotion="user">
-    <div className="grain relative min-h-screen bg-night">
-      {/* ---- warm lightning outside the window ---- */}
-      <div className="lightning" aria-hidden="true" />
-      <div className="lightning b" aria-hidden="true" />
+    <>
+      <MotionFilters />
+      <CustomCursor />
+      {!loaded && <Preloader onReveal={handleReveal} onComplete={handleLoaded} />}
+      <div className="grain-overlay" aria-hidden="true" />
 
-      {/* ---- dimmer ---- */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-[85] bg-[#070301] transition-opacity duration-[900ms] ${
-          lights ? "opacity-0" : "opacity-[0.62]"
-        }`}
-      />
+      <Navigation revealed={revealed} onOpenBooking={openBooking} />
 
-      {/* ---- lamplight following the cursor ---- */}
-      {lights && (
-        <div
-          ref={glowRef}
-          aria-hidden="true"
-          className="pointer-events-none fixed left-0 top-0 z-[100] h-[600px] w-[600px] rounded-full opacity-0 transition-opacity duration-700"
-          style={{
-            mixBlendMode: "screen",
-            background:
-              "radial-gradient(circle, rgba(255,182,92,.16) 0%, rgba(232,121,43,.07) 40%, transparent 68%)",
-          }}
-        />
-      )}
+      <main>
+        <Hero revealed={revealed} onOpenBooking={openBooking} />
+        <Manifesto />
+        <About />
+        <Services onOpenBooking={openBooking} />
+        <Gallery />
+        <Experts />
+        <Experience />
+        <Testimonials />
+        <Booking requestedServiceId={bookingServiceId} requestKey={bookingRequestKey} />
+        <Contact />
+      </main>
 
-      {/* ---- nav ---- */}
-      <header className="fixed inset-x-0 top-0 z-[120] border-b border-sand/15 bg-night/70 backdrop-blur-md">
-        <div className="flex h-14 items-center justify-between px-6 sm:px-10">
-          <a href="#top" className="group flex items-center gap-2.5">
-            <span className="dot-flicker block h-2 w-2 rounded-full bg-amber shadow-[0_0_14px_5px_rgba(255,182,92,0.55)]" />
-            <span className="display text-[1.1rem] font-black tracking-[-0.01em] text-paper">
-              Theka
-            </span>
-          </a>
-
-          <nav className="hidden gap-8 md:flex">
-            {[
-              ["the person", "#randy"],
-              ["the room", "#room"],
-              ["the hours", "#hours"],
-            ].map(([t, href]) => (
-              <a
-                key={t}
-                href={href}
-                className="label text-sand/70 transition-colors duration-300 hover:text-amber"
-              >
-                {t}
-              </a>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-4">
-            <Clock />
-            <button
-              type="button"
-              onClick={() => setLights((v) => !v)}
-              aria-pressed={lights}
-              title={lights ? "dim the room" : "light the room"}
-              className="label rounded-full border border-sand/30 px-3 py-1.5 text-sand transition-all duration-300 hover:border-amber hover:text-amber"
-            >
-              {lights ? "dim" : "light"}
-              <span className="sr-only"> the room</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <motion.main
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1, ease: EASE }}
-      >
-        <Hero />
-        <Portrait />
-        <WhatHappens />
-        <StreetBand />
-        <LightStaysOn />
-        <Footer />
-      </motion.main>
-    </div>
-    </MotionConfig>
+      <Footer onOpenBooking={openBooking} />
+    </>
   );
 }

@@ -1,17 +1,40 @@
+# Render Blueprint — Maison Aurelle static site
+# Docs: https://render.com/docs/blueprint-spec
+#
+# To deploy: Render Dashboard → New → Blueprint → connect this repo.
+# Render reads this file and provisions the service automatically.
+# Alternatively, create a "Static Site" manually with the same settings.
 services:
   - type: web
-    name: theka
+    name: maison-aurelle
     runtime: static
+
+    # The finished site currently lives on this branch.
+    # After merging to main, delete this line (or set it to: main).
+    branch: arena/951b548b-revenge
+
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
-    envVars: []
+    autoDeploy: true
+
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+
+    # The app is built as a single-file HTML (JS/CSS inlined),
+    # so index.html must never be cached; photos can be cached for a week.
     headers:
-      - path: /*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
       - path: /index.html
         name: Cache-Control
         value: no-cache
+      - path: /images/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+
+    # SPA fallback: unknown paths serve the app shell.
     routes:
       - type: rewrite
         source: /*
