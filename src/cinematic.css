@@ -94,19 +94,12 @@
 }
 
 @media (max-width: 860px) {
-  .hero .hero__title {
-    font-size: clamp(3.3rem, 14vw, 6.6rem);
-  }
-  .hero__ghost {
-    font-size: 8.5rem;
-    top: 16%;
-    opacity: 0.75;
-  }
   .hero__frame {
-    inset: 5.4rem 0.9rem 0.9rem;
+    inset: 5.4rem var(--gutter) 0.9rem;
   }
-  .hero__scene-tag {
-    display: none;
+  .hero__aside {
+    display: flex;
+    align-self: flex-end;
   }
 }
 
@@ -197,17 +190,6 @@
   color: var(--champagne);
 }
 
-@media (max-width: 900px) {
-  .brandstory__statement {
-    font-size: clamp(1.9rem, 8vw, 3rem);
-  }
-  .brandstory__ghost {
-    font-size: 7rem;
-  }
-  .brandstory__meta {
-    gap: 0.5rem 1.4rem;
-  }
-}
 
 /* ---------- ABOUT polish ---------- */
 .about__title {
@@ -779,7 +761,10 @@
 
 @media (max-width: 860px) {
   .mobile-menu__visual {
-    display: none;
+    width: 62%;
+  }
+  .mobile-menu__visual img.is-on {
+    opacity: 0.38;
   }
 }
 
@@ -892,23 +877,29 @@
 }
 
 @media (max-width: 900px) {
-  .svc-cine__index {
-    display: none;
-  }
   .svc-cine__hint {
     display: none;
-  }
-  .svc-cine__title {
-    font-size: clamp(2.6rem, 12vw, 4.4rem);
   }
   .svc-cine__inner {
     padding-top: 6rem;
   }
-  .svc-cine__meta {
-    gap: 0.8rem 1.6rem;
+  /* Desktop index rail, relocated: horizontal strip under the top bar */
+  .svc-cine__index {
+    top: 9.6rem;
+    left: var(--gutter);
+    right: var(--gutter);
+    transform: none;
+    flex-direction: row;
+    overflow-x: auto;
+    text-align: left;
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
   }
-  .svc-cine__ghost {
-    font-size: 9rem;
+  .svc-cine__index::-webkit-scrollbar {
+    display: none;
+  }
+  .svc-cine__index-btn {
+    flex: 0 0 auto;
   }
   .gal-h__head {
     padding-top: 6rem;
@@ -1058,4 +1049,32 @@ html {
   top: auto;
   right: auto;
   display: block;
+}
+
+/* ---------- Desktop parity: mobile header + About order ---------- */
+@media (max-width: 1100px) {
+  .site-nav__cta {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand__main {
+    font-size: 1.25rem;
+  }
+  .brand__sub {
+    font-size: 0.48rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-nav__cta {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .about__copy {
+    order: 0;
+  }
 }
