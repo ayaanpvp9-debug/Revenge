@@ -8,6 +8,7 @@ export default function Testimonials() {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const quoteRef = useRef<HTMLQuoteElement>(null);
+  const ghostRef = useRef<HTMLSpanElement>(null);
 
   const go = useCallback((dir: 1 | -1) => {
     setIndex((prev) => (prev + dir + TESTIMONIALS.length) % TESTIMONIALS.length);
@@ -32,6 +33,25 @@ export default function Testimonials() {
     return () => window.clearInterval(id);
   }, [paused, go]);
 
+  // Ghost quotation mark drifts against the scroll
+  useEffect(() => {
+    if (!ghostRef.current || prefersReducedMotion()) return;
+    const tween = gsap.fromTo(
+      ghostRef.current,
+      { xPercent: 6, yPercent: -4 },
+      {
+        xPercent: -10,
+        yPercent: 6,
+        ease: "none",
+        scrollTrigger: { trigger: ghostRef.current.closest("section"), start: "top bottom", end: "bottom top", scrub: true },
+      }
+    );
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
+  }, []);
+
   const current = TESTIMONIALS[index];
 
   return (
@@ -43,6 +63,9 @@ export default function Testimonials() {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
+      <span className="testimonials__ghost" ref={ghostRef} aria-hidden="true">
+        &ldquo;
+      </span>
       <div className="shell">
         <SectionHeading
           index="06"

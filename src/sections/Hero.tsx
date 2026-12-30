@@ -138,7 +138,8 @@ export default function Hero({ revealed, onOpenBooking }: HeroProps) {
 
     if (!prefersReducedMotion()) {
       const tween = gsap.to(parallax.current, {
-        yPercent: 10,
+        scale: 1.18,
+        yPercent: 5,
         ease: "none",
         scrollTrigger: {
           trigger: root.current,
@@ -151,6 +152,27 @@ export default function Hero({ revealed, onOpenBooking }: HeroProps) {
         tween.scrollTrigger?.kill();
         tween.kill();
       });
+
+      // Camera push-out: content drifts up slower than the frame, ghost word counter-drifts
+      const content = root.current.querySelector(".hero__content");
+      if (content) {
+        const t2 = gsap.to(content, {
+          yPercent: -14,
+          opacity: 0.3,
+          ease: "none",
+          scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
+        });
+        cleanups.push(() => { t2.scrollTrigger?.kill(); t2.kill(); });
+      }
+      const ghostEl = root.current.querySelector(".hero__ghost");
+      if (ghostEl) {
+        const t3 = gsap.to(ghostEl, {
+          xPercent: -16,
+          ease: "none",
+          scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
+        });
+        cleanups.push(() => { t3.scrollTrigger?.kill(); t3.kill(); });
+      }
     }
 
     magnetics.current.forEach((m) => {
@@ -184,6 +206,14 @@ export default function Hero({ revealed, onOpenBooking }: HeroProps) {
         </div>
       </div>
       <div className="hero__scrim" aria-hidden="true" />
+      <div className="hero__vignette" aria-hidden="true" />
+      <span className="hero__ghost ghost-outline" aria-hidden="true">
+        Aurelle
+      </span>
+      <div className="hero__frame" aria-hidden="true" />
+      <span className="hero__scene-tag eyebrow" data-hero-meta aria-hidden="true">
+        Scene 01 — Opening
+      </span>
 
       <div className="shell hero__content">
         <div className="hero__eyebrow eyebrow" data-hero-meta>

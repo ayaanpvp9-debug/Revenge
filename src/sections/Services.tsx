@@ -1,212 +1,256 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { gsap, EASE, bindVelocityBlur, prefersReducedMotion, scrollTo } from "../lib/motion";
+import { gsap, EASE, prefersReducedMotion, scrollTo } from "../lib/motion";
+import { DisplacementStage } from "../lib/webgl";
 import { SERVICES } from "../data/site";
 import SplitText from "../components/SplitText";
 import Magnetic from "../components/Magnetic";
+
+const TITLE_LINES: Record<string, string[]> = {
+  "haircut-styling": ["Haircut &", "Styling"],
+  "hair-colouring": ["Hair", "Colouring"],
+  "hair-treatments": ["Hair", "Treatments"],
+  "bridal-makeup": ["Bridal", "Makeup"],
+  "skin-treatments": ["Skin", "Treatments"],
+  "manicure-pedicure": ["Manicure &", "Pedicure"],
+  "spa-relaxation": ["Spa &", "Relaxation"],
+  "personal-consultation": ["Personal", "Consultation"],
+};
 
 interface ServicesProps {
   onOpenBooking: (serviceId?: string) => void;
 }
 
+/**
+ * Scene 03 — The Rituals.
+ * Desktop: a pinned full-screen scene. Scrolling traverses the eight rituals;
+ * imagery cross-displaces through a WebGL stage while oversized typography,
+ * meta and the index rail stay in dialogue. Mobile: an editorial list.
+ */
 export default function Services({ onOpenBooking }: ServicesProps) {
-  const [activeId, setActiveId] = useState(SERVICES[0].id);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [webglOk, setWebglOk] = useState(false);
   const root = useRef<HTMLElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const rail = useRef<HTMLDivElement>(null);
-  const firstRender = useRef(true);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<DisplacementStage | null>(null);
+  const segFillRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const stRef = useRef<{ start: number; end: number } | null>(null);
+  const prevIdxRef = useRef(0);
 
-  const active = SERVICES.find((s) => s.id === activeId) ?? SERVICES[0];
+  const active = SERVICES[activeIdx];
+  const reduced = prefersReducedMotion();
 
-  // Cinematic transition whenever the selected ritual changes
+  /* WebGL stage init (capable desktop only) */
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
+    const canvas = canvasRef.current;
+    if (!canvas || reduced || window.innerWidth < 901) return;
+    const stage = new DisplacementStage(canvas);
+    if (!stage.available) return;
+    stageRef.current = stage;
+    stage.onFirstFrame = () => setWebglOk(true);
+    void stage.setImage(SERVICES[0].image);
+    const parent = canvas.parentElement;
+    const ro = new ResizeObserver(() => stage.resize());
+    if (parent) ro.observe(parent);
+    return () => {
+      ro.disconnect();
+      stage.destroy();
+      stageRef.current = null;
+    };
+  }, [reduced]);
+
+  /* Image displacement + copy choreography on ritual change */
+  useLayoutEffect(() => {
+    if (activeIdx === prevIdxRef.current) return;
+    prevIdxRef.current = activeIdx;
+
+    stageRef.current?.transitionTo(SERVICES[activeIdx].image, 1150);
+
+    if (!root.current || reduced) return;
+    const chars = root.current.querySelectorAll(".svc-cine__title [data-char]");
+    const bits = root.current.querySelectorAll("[data-svc-bit]");
+    if (chars.length) {
+      gsap.fromTo(
+        chars,
+        { yPercent: 118, opacity: 0, filter: "blur(10px)" },
+        { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 1.1, stagger: 0.018, ease: EASE.expo, clearProps: "filter" }
+      );
     }
-    if (!stage.current || prefersReducedMotion()) return;
-    const ctx = gsap.context(() => {
-      const img = stage.current?.querySelector(".services__visual-img");
-      const bits = stage.current?.querySelectorAll("[data-service-bit]");
-      const tl = gsap.timeline();
-      if (img) {
-        tl.fromTo(
-          img,
-          { opacity: 0, x: -70, scale: 1.12, filter: "blur(16px)" },
-          { opacity: 1, x: 0, scale: 1, filter: "blur(0px)", duration: 1.15, ease: EASE.expo, clearProps: "filter" },
-          0
-        );
-      }
-      if (bits) {
-        tl.fromTo(
-          bits,
-          { opacity: 0, y: 26, filter: "blur(9px)" },
-          { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.85, stagger: 0.07, ease: EASE.expo, clearProps: "filter" },
-          0.08
-        );
-      }
-    }, stage);
-    return () => ctx.revert();
-  }, [activeId]);
+    if (bits.length) {
+      gsap.fromTo(
+        bits,
+        { y: 26, opacity: 0, filter: "blur(8px)" },
+        { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.9, stagger: 0.07, delay: 0.12, ease: EASE.expo, clearProps: "filter" }
+      );
+    }
+  }, [activeIdx, reduced]);
 
-  // Entrance + horizontal rail scrub
+  /* Pinned scroll traversal (desktop) + row reveals (mobile) */
   useEffect(() => {
-    if (!root.current) return;
-    const ctx = gsap.context(() => {
-      const heading = root.current?.querySelector(".services__heading");
-      if (heading && !prefersReducedMotion()) {
-        // Simple blur-to-focus entrance for the oversized heading
-        gsap.fromTo(
-          heading.querySelectorAll("[data-char]"),
-          { yPercent: 118, opacity: 0, filter: "blur(12px)" },
-          {
-            yPercent: 0,
-            opacity: 1,
-            filter: "blur(0px)",
-            duration: 1.2,
-            stagger: 0.02,
-            ease: EASE.expo,
-            clearProps: "filter",
-            scrollTrigger: { trigger: heading, start: "top 86%", once: true },
-          }
-        );
-      }
+    if (!root.current || reduced) return;
+    const mm = gsap.matchMedia();
 
-      const introBits = root.current?.querySelectorAll("[data-services-intro]");
-      if (introBits && !prefersReducedMotion()) {
-        gsap.fromTo(
-          introBits,
-          { y: 30, opacity: 0, filter: "blur(8px)" },
-          {
-            y: 0,
-            opacity: 1,
-            filter: "blur(0px)",
-            duration: 1,
-            stagger: 0.1,
-            ease: EASE.expo,
-            clearProps: "filter",
-            scrollTrigger: { trigger: ".services__intro", start: "top 85%", once: true },
-          }
-        );
-      }
-
-      // Horizontal rail driven by vertical scroll
-      if (rail.current && !prefersReducedMotion()) {
-        const track = rail.current.querySelector(".rail");
-        const wrap = rail.current;
-        if (track && wrap) {
-          const getDist = () => Math.max(0, track.scrollWidth - wrap.clientWidth + 40);
-          gsap.to(track, {
-            x: () => -getDist(),
-            ease: "none",
-            scrollTrigger: {
-              trigger: wrap,
-              start: "top 82%",
-              end: () => `+=${getDist()}`,
-              scrub: 0.6,
-              invalidateOnRefresh: true,
+    mm.add("(min-width: 901px)", () => {
+      const ctx = gsap.context(() => {
+        const tween = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: root.current,
+            start: "top top",
+            end: () => `+=${(SERVICES.length - 1) * window.innerHeight * 0.95}`,
+            scrub: 0.5,
+            pin: true,
+            anticipatePin: 1,
+            onUpdate: (self) => {
+              const p = self.progress;
+              const idx = Math.min(SERVICES.length - 1, Math.floor(p * SERVICES.length));
+              setActiveIdx((prev) => (prev === idx ? prev : idx));
+              segFillRefs.current.forEach((el, i) => {
+                if (!el) return;
+                const local = Math.min(1, Math.max(0, p * SERVICES.length - i));
+                el.style.transform = `scaleX(${local.toFixed(3)})`;
+              });
             },
-          });
-        }
-      }
-    }, root);
-
-    const cleanups: (() => void)[] = [];
-    root.current.querySelectorAll<HTMLElement>(".rail-card__media img").forEach((img) => {
-      cleanups.push(bindVelocityBlur(img, { axis: "x", maxBlur: 4, maxShift: 18, sensitivity: 320 }));
+          },
+        });
+        stRef.current = tween.scrollTrigger ?? null;
+      }, root);
+      return () => ctx.revert();
     });
 
-    return () => {
-      cleanups.forEach((fn) => fn());
-      ctx.revert();
-    };
-  }, []);
+    mm.add("(max-width: 900px)", () => {
+      const ctx = gsap.context(() => {
+        root.current?.querySelectorAll<HTMLElement>("[data-svc-row]").forEach((row) => {
+          gsap.fromTo(
+            row,
+            { y: 38, opacity: 0, filter: "blur(8px)" },
+            {
+              y: 0,
+              opacity: 1,
+              filter: "blur(0px)",
+              duration: 1,
+              ease: EASE.expo,
+              clearProps: "filter",
+              scrollTrigger: { trigger: row, start: "top 92%", once: true },
+            }
+          );
+        });
+      }, root);
+      return () => ctx.revert();
+    });
 
-  const selectAndShow = (id: string) => {
-    setActiveId(id);
-    scrollTo("#rituals", -40);
+    return () => mm.revert();
+  }, [reduced]);
+
+  const jumpTo = (idx: number) => {
+    const st = stRef.current;
+    if (st && st.end > st.start) {
+      const target = st.start + ((idx + 0.5) / SERVICES.length) * (st.end - st.start);
+      scrollTo(target);
+    } else {
+      setActiveIdx(idx);
+    }
   };
 
-  return (
-    <section className="section services" id="rituals" ref={root}>
-      <div className="shell">
-        <div className="services__intro">
-          <div>
-            <div className="section-index eyebrow" data-services-intro>
-              <span className="section-index__num">02</span>
-              <span className="eyebrow-rule">The Rituals</span>
-            </div>
-            <SplitText
-              lines={["Eight rituals,", "one philosophy."]}
-              as="h2"
-              className="services__heading"
-              italicWords={["philosophy."]}
-            />
-          </div>
-          <p className="body-copy" data-services-intro style={{ maxWidth: "42ch", justifySelf: "end" }}>
-            Hair, colour, skin, nails and stillness — each service is a short
-            ceremony composed around you. Choose a ritual to preview it, then
-            reserve it in under a minute. Prices are placeholders until the
-            maison's real menu is set.
-          </p>
-        </div>
+  const italicWord = active.title.split(" ").pop() ?? "";
 
-        <div className="services__tabs" role="tablist" aria-label="Services">
-          {SERVICES.map((service) => (
+  return (
+    <section className="svc" id="rituals" ref={root} aria-label="Services — The Rituals">
+      {/* ---------- Desktop cinematic scene ---------- */}
+      <div className="svc-cine frame-corners">
+        <img
+          className="svc-cine__fallback"
+          src={active.image}
+          alt={webglOk ? "" : active.alt}
+          aria-hidden={webglOk}
+          loading="lazy"
+          style={{ opacity: webglOk ? 0 : 1 }}
+        />
+        <canvas
+          ref={canvasRef}
+          className="svc-cine__canvas"
+          aria-hidden="true"
+          style={{ opacity: webglOk ? 1 : 0 }}
+        />
+        <div className="svc-cine__scrim" aria-hidden="true" />
+        <span className="svc-cine__ghost ghost-outline" key={active.id} aria-hidden="true">
+          {active.num}
+        </span>
+
+        <nav className="svc-cine__index" aria-label="Ritual index">
+          {SERVICES.map((service, i) => (
             <button
               key={service.id}
               type="button"
-              role="tab"
-              aria-selected={service.id === activeId}
+              className={`svc-cine__index-btn${i === activeIdx ? " is-active" : ""}`}
+              aria-current={i === activeIdx ? "true" : undefined}
               data-cursor="VIEW"
-              className={`services__tab${service.id === activeId ? " is-active" : ""}`}
-              onClick={() => setActiveId(service.id)}
+              onClick={() => jumpTo(i)}
             >
-              <span className="services__tab-num">{service.num}</span>
-              {service.title}
+              <span>{service.title}</span>
+              <span className="svc-cine__index-num">{service.num}</span>
             </button>
           ))}
-        </div>
+        </nav>
 
-        <div className="services__stage" ref={stage}>
-          <div className="img-mask services__visual">
-            <img
-              key={active.id}
-              className="services__visual-img"
-              src={active.image}
-              alt={active.alt}
-              loading="lazy"
-            />
-            <div className="services__visual-caption eyebrow" data-service-bit>
-              Ritual {active.num} — {active.title}
+        <div className="shell svc-cine__inner">
+          <div className="svc-cine__top">
+            <div>
+              <div className="section-index eyebrow" style={{ color: "var(--champagne)", opacity: 1 }}>
+                <span className="section-index__num">02</span>
+                <span className="eyebrow-rule">Scene Three — The Rituals</span>
+              </div>
+              <div className="svc-cine__segments" aria-hidden="true">
+                {SERVICES.map((service, i) => (
+                  <span key={service.id} className={`svc-seg${i < activeIdx ? " is-done" : ""}`}>
+                    <span
+                      className="svc-seg__fill"
+                      ref={(node) => {
+                        segFillRefs.current[i] = node;
+                      }}
+                    />
+                  </span>
+                ))}
+              </div>
             </div>
+            <span className="svc-cine__hint eyebrow">
+              Scroll to traverse
+              <br />
+              Eight rituals
+            </span>
           </div>
 
-          <div className="services__detail">
-            <span className="services__detail-num" data-service-bit>
-              — {active.num}
+          <div className="svc-cine__main">
+            <span className="svc-cine__kicker eyebrow" data-svc-bit>
+              Ritual {active.num} — {active.duration}
             </span>
-            <h3 className="services__detail-title" data-service-bit>
-              {active.title}
-            </h3>
-            <p className="services__detail-desc body-copy" data-service-bit>
+            <SplitText
+              key={active.id}
+              lines={TITLE_LINES[active.id] ?? [active.title]}
+              as="h2"
+              className="svc-cine__title"
+              italicWords={[italicWord]}
+            />
+            <p className="svc-cine__desc body-copy" data-svc-bit>
               {active.description}
             </p>
-            <div className="services__meta" data-service-bit>
+
+            <div className="svc-cine__meta" data-svc-bit>
               <div>
-                <span className="services__meta-label eyebrow">Investment</span>
-                <span className="services__meta-value">{active.price}</span>
+                <span className="svc-cine__meta-label eyebrow">Investment</span>
+                <span className="svc-cine__meta-value">{active.price}</span>
               </div>
               <div>
-                <span className="services__meta-label eyebrow">Time</span>
-                <span className="services__meta-value">{active.duration}</span>
+                <span className="svc-cine__meta-label eyebrow">Shortly</span>
+                <span className="svc-cine__meta-value">{active.shortDesc}</span>
               </div>
             </div>
-            <div className="services__actions" data-service-bit>
+
+            <div className="svc-cine__actions" data-svc-bit>
               <Magnetic strength={0.22}>
                 <button
                   type="button"
-                  className="btn btn--solid-dark"
+                  className="btn btn--solid-light"
                   data-cursor="BOOK"
                   onClick={() => onOpenBooking(active.id)}
                 >
@@ -216,50 +260,54 @@ export default function Services({ onOpenBooking }: ServicesProps) {
               </Magnetic>
               <button
                 type="button"
-                className="btn btn--dark"
-                data-cursor="EXPLORE"
-                onClick={() => scrollTo("#gallery")}
+                className="btn btn--light"
+                data-cursor="NEXT"
+                onClick={() => jumpTo((activeIdx + 1) % SERVICES.length)}
               >
-                <span className="btn__text">See it in the gallery</span>
+                <span className="btn__text">Next ritual</span>
                 <ArrowRight className="btn__icon" size={13} strokeWidth={1.5} />
               </button>
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="rail-wrap" ref={rail}>
-          <div className="rail-header eyebrow">
-            <span>The full menu — scroll to traverse</span>
-            <span>08 Rituals</span>
+      {/* ---------- Mobile editorial list ---------- */}
+      <div className="svc-mobile">
+        <div className="shell">
+          <div className="svc-mobile__head">
+            <div className="section-index eyebrow" style={{ color: "var(--champagne)", opacity: 1 }}>
+              <span className="section-index__num">02</span>
+              <span className="eyebrow-rule">The Rituals</span>
+            </div>
+            <h2 className="svc-mobile__title">
+              Eight rituals, <em>one philosophy.</em>
+            </h2>
           </div>
-          <div className="rail">
-            {SERVICES.map((service) => (
-              <article
-                key={service.id}
-                className="rail-card"
-                data-cursor="VIEW"
-                role="button"
-                tabIndex={0}
-                aria-label={`Preview ${service.title}`}
-                onClick={() => selectAndShow(service.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    selectAndShow(service.id);
-                  }
-                }}
-              >
-                <div className="img-mask rail-card__media">
-                  <img src={service.image} alt={service.alt} loading="lazy" />
-                </div>
-                <div className="rail-card__body">
-                  <span className="rail-card__title">{service.title}</span>
-                  <span className="rail-card__price">{service.price}</span>
-                </div>
-                <p className="rail-card__desc">{service.shortDesc}</p>
-              </article>
-            ))}
-          </div>
+
+          {SERVICES.map((service) => (
+            <article className="svc-row" key={service.id} data-svc-row>
+              <div className="svc-row__media">
+                <img src={service.image} alt={service.alt} loading="lazy" />
+              </div>
+              <div>
+                <span className="svc-row__num">— {service.num}</span>
+                <h3 className="svc-row__title">{service.title}</h3>
+                <p className="svc-row__desc">{service.description}</p>
+                <span className="svc-row__meta eyebrow">
+                  {service.price} · {service.duration}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--solid-light"
+                  onClick={() => onOpenBooking(service.id)}
+                >
+                  <span className="btn__text">Reserve</span>
+                  <ArrowUpRight className="btn__icon" size={13} strokeWidth={1.5} />
+                </button>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

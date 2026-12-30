@@ -24,6 +24,7 @@ export default function About() {
   const root = useRef<HTMLElement>(null);
   const ghost = useRef<HTMLSpanElement>(null);
   const detailImg = useRef<HTMLImageElement>(null);
+  const mainImg = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     if (!root.current) return;
@@ -66,6 +67,23 @@ export default function About() {
         });
       }
 
+      if (mainImg.current && !prefersReducedMotion()) {
+        gsap.fromTo(
+          mainImg.current,
+          { yPercent: -3 },
+          {
+            yPercent: 3,
+            ease: "none",
+            scrollTrigger: {
+              trigger: ".about__media-main",
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          }
+        );
+      }
+
       if (detailImg.current && !prefersReducedMotion()) {
         gsap.fromTo(
           detailImg.current,
@@ -102,6 +120,7 @@ export default function About() {
           <figure className="about__media-main" style={{ margin: 0 }}>
             <div className="img-mask">
               <img
+                ref={mainImg}
                 src="/images/about-atelier.jpg"
                 alt="A stylist sculpting an elegant chignon with a gold comb in a travertine atelier"
                 loading="lazy"

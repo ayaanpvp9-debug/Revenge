@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
-import { gsap, EASE, bindVelocityBlur, prefersReducedMotion } from "../lib/motion";
-import { GALLERY_ITEMS, MOTION_STRIP } from "../data/site";
-import SectionHeading from "../components/SectionHeading";
+import { ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { gsap, EASE, prefersReducedMotion, scrollTo } from "../lib/motion";
+import { GALLERY_ITEMS } from "../data/site";
 
+/**
+ * Scene 04 — The Gallery.
+ * Desktop: a pinned horizontal film strip — vertical scroll drives the track,
+ * images smear with velocity-proportional blur while moving fast and settle
+ * to perfect sharpness at rest. Mobile: a stacked editorial column.
+ * Every frame opens the cinematic lightbox.
+ */
 export default function Gallery() {
   const root = useRef<HTMLElement>(null);
-  const bannerImg = useRef<HTMLImageElement>(null);
-  const stripTrack = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const progressFillRef = useRef<HTMLSpanElement>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const lightboxImg = useRef<HTMLImageElement>(null);
   const lightboxRoot = useRef<HTMLDivElement>(null);
@@ -20,88 +27,88 @@ export default function Gallery() {
     );
   }, []);
 
-  // Scroll animations: banner parallax, masked grid reveals, motion strip
-  useEffect(() => {
-    if (!root.current) return;
-    const ctx = gsap.context(() => {
-      if (!prefersReducedMotion()) {
-        if (bannerImg.current) {
-          gsap.fromTo(
-            bannerImg.current,
-            { yPercent: -12 },
-            {
-              yPercent: -2,
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".gallery__banner",
-                start: "top bottom",
-                end: "bottom top",
-                scrub: true,
-              },
-            }
-          );
-        }
+  const reduced = prefersReducedMotion();
 
-        root.current?.querySelectorAll<HTMLElement>(".gallery__item").forEach((item, i) => {
-          const media = item.querySelector(".gallery__media");
-          const img = item.querySelector("img");
-          if (!media) return;
-          const tl = gsap.timeline({
-            scrollTrigger: { trigger: item, start: "top 90%", once: true },
-            delay: (i % 2) * 0.08,
-          });
-          tl.fromTo(
-            media,
-            { clipPath: "inset(0% 0% 100% 0%)" },
-            { clipPath: "inset(0% 0% 0% 0%)", duration: 1.25, ease: EASE.inOut }
-          );
-          if (img) {
-            tl.fromTo(
-              img,
-              { scale: 1.22, x: -34, filter: "blur(10px)" },
-              { scale: 1.08, x: 0, filter: "blur(0px)", duration: 1.6, ease: EASE.expo, clearProps: "filter" },
-              0
-            );
-          }
+  /* Horizontal traversal (desktop) + stacked reveals (mobile) */
+  useEffect(() => {
+    if (!root.current || reduced) return;
+    const mm = gsap.matchMedia();
+
+    mm.add("(min-width: 901px)", () => {
+      const ctx = gsap.context(() => {
+        const track = trackRef.current;
+        const viewport = viewportRef.current;
+        if (!track || !viewport) return;
+
+        const imgs = Array.from(root.current?.querySelectorAll<HTMLElement>(".gal-h__media img") ?? []);
+        const proxy = { blur: 0 };
+        const blurTo = gsap.quickTo(proxy, "blur", {
+          duration: 0.4,
+          ease: "power3.out",
+          onUpdate: () => {
+            const b = proxy.blur.toFixed(2);
+            imgs.forEach((img) => {
+              img.style.filter = `blur(${b}px)`;
+            });
+          },
         });
 
-        if (stripTrack.current) {
-          const track = stripTrack.current;
-          const wrap = track.parentElement;
-          if (wrap) {
-            const getDist = () => Math.max(0, track.scrollWidth - wrap.clientWidth + 40);
-            gsap.to(track, {
-              x: () => -getDist(),
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".motion-strip",
-                start: "top 95%",
-                end: () => `+=${getDist()}`,
-                scrub: 0.6,
-                invalidateOnRefresh: true,
-              },
-            });
-          }
-        }
-      }
-    }, root);
+        const getDist = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
 
-    const cleanups: (() => void)[] = [];
-    root.current.querySelectorAll<HTMLElement>(".motion-strip__item img").forEach((img) => {
-      cleanups.push(bindVelocityBlur(img, { axis: "x", maxBlur: 5, maxShift: 22, sensitivity: 300 }));
+        gsap.to(track, {
+          x: () => -getDist(),
+          ease: "none",
+          scrollTrigger: {
+            trigger: root.current,
+            start: "top top",
+            end: () => `+=${getDist()}`,
+            scrub: 0.6,
+            pin: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              const b = Math.min(9, Math.abs(self.getVelocity()) / 320);
+              blurTo(b);
+              if (progressFillRef.current) {
+                progressFillRef.current.style.transform = `scaleX(${self.progress.toFixed(3)})`;
+              }
+            },
+            onScrubComplete: () => blurTo(0),
+          },
+        });
+      }, root);
+      return () => ctx.revert();
     });
 
-    return () => {
-      cleanups.forEach((fn) => fn());
-      ctx.revert();
-    };
-  }, []);
+    mm.add("(max-width: 900px)", () => {
+      const ctx = gsap.context(() => {
+        root.current?.querySelectorAll<HTMLElement>("[data-gal-m-item]").forEach((item) => {
+          gsap.fromTo(
+            item,
+            { y: 44, opacity: 0, filter: "blur(9px)" },
+            {
+              y: 0,
+              opacity: 1,
+              filter: "blur(0px)",
+              duration: 1.05,
+              ease: EASE.expo,
+              clearProps: "filter",
+              scrollTrigger: { trigger: item, start: "top 92%", once: true },
+            }
+          );
+        });
+      }, root);
+      return () => ctx.revert();
+    });
 
-  // Lightbox open / navigate animation
+    return () => mm.revert();
+  }, [reduced]);
+
+  /* Lightbox open / navigate animation */
   useEffect(() => {
     if (lightboxIndex === null) return;
     document.body.classList.add("is-locked");
-    if (!prefersReducedMotion()) {
+    if (!reduced) {
       if (lightboxRoot.current) {
         gsap.fromTo(
           lightboxRoot.current,
@@ -118,9 +125,9 @@ export default function Gallery() {
       }
     }
     return () => document.body.classList.remove("is-locked");
-  }, [lightboxIndex]);
+  }, [lightboxIndex, reduced]);
 
-  // Keyboard controls for the lightbox
+  /* Keyboard controls */
   useEffect(() => {
     if (lightboxIndex === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -134,75 +141,124 @@ export default function Gallery() {
 
   const current = lightboxIndex !== null ? GALLERY_ITEMS[lightboxIndex] : null;
 
-  return (
-    <section className="section section--espresso gallery" id="gallery" ref={root}>
-      <div className="shell">
-        <SectionHeading
-          index="03"
-          label="The Gallery"
-          lines={["A study in", "light & form"]}
-          italicWords={["light"]}
-          right={
-            <p className="body-copy" style={{ maxWidth: "36ch", color: "rgba(245,240,232,0.66)" }}>
-              Hairstyles, transformations, bridal moments and the rooms
-              themselves — photographed in the maison's own warm light. Select
-              any frame to view it full-screen.
-            </p>
-          }
-        />
+  const variantFor = (i: number) => {
+    const size = i % 4 === 1 ? "gal-h__item--wide" : i % 4 === 3 ? "gal-h__item--square" : "";
+    const lift = i % 2 === 0 ? "gal-h__item--lift" : "gal-h__item--drop";
+    return `gal-h__item ${size} ${lift}`.trim();
+  };
 
-        <div className="gallery__banner img-mask">
-          <img
-            ref={bannerImg}
-            className="mb-velocity"
-            src="/images/salon-interior-2.jpg"
-            alt="Salon interior with cream and gold chairs beneath backlit arched mirrors"
-            loading="lazy"
-          />
-          <div className="gallery__banner-overlay">
-            <span className="eyebrow">The Salon Floor</span>
-            <span className="eyebrow" style={{ opacity: 0.75 }}>
-              Interior — Concept Photography
-            </span>
+  return (
+    <section className="gal" id="gallery" ref={root} aria-label="Gallery — editorial study">
+      {/* ---------- Desktop horizontal film strip ---------- */}
+      <div className="gal-h">
+        <div className="gal-h__head">
+          <div className="section-index eyebrow" style={{ color: "var(--champagne)", opacity: 1 }}>
+            <span className="section-index__num">03</span>
+            <span className="eyebrow-rule">Scene Four — The Gallery</span>
+          </div>
+          <span className="gal-h__hint eyebrow">
+            Scroll to traverse
+            <br />
+            Select a frame to enlarge
+          </span>
+        </div>
+
+        <div className="gal-h__viewport" ref={viewportRef}>
+          <div className="gal-h__track" ref={trackRef}>
+            <div className="gal-h__panel-intro">
+              <h2 className="gal-h__title">
+                Light <em>&amp;</em> Form
+              </h2>
+              <p className="gal-h__intro-copy body-copy">
+                Hairstyles, transformations, bridal moments and the rooms
+                themselves — an editorial study in the maison&apos;s own warm
+                light, sequenced like frames from a film.
+              </p>
+              <span className="eyebrow" style={{ display: "inline-block", marginTop: "1.4rem", color: "var(--champagne)" }}>
+                Eight frames — Concept photography
+              </span>
+            </div>
+
+            {GALLERY_ITEMS.map((item, i) => (
+              <button
+                key={item.id}
+                type="button"
+                className={variantFor(i)}
+                data-cursor="VIEW"
+                aria-label={`View ${item.title} full-screen`}
+                onClick={() => setLightboxIndex(i)}
+              >
+                <span className="gal-h__media">
+                  <img src={item.image} alt={item.alt} loading="lazy" />
+                </span>
+                <span className="gal-h__caption">
+                  <span>
+                    <span className="gal-h__caption-num">{String(i + 1).padStart(2, "0")} </span>
+                    <span className="gal-h__caption-title">{item.title}</span>
+                  </span>
+                  <span className="eyebrow">{item.category}</span>
+                </span>
+              </button>
+            ))}
+
+            <div className="gal-h__panel-end">
+              <span className="eyebrow" style={{ color: "var(--champagne)" }}>
+                End of study
+              </span>
+              <p className="gal-h__end-line">Your portrait is waiting in the chair.</p>
+              <button
+                type="button"
+                className="btn btn--solid-light"
+                data-cursor="BOOK"
+                onClick={() => scrollTo("#booking", -10)}
+              >
+                <span className="btn__text">Reserve your sitting</span>
+                <ArrowUpRight className="btn__icon" size={13} strokeWidth={1.5} />
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="gallery__grid">
+        <div className="gal-h__progress" aria-hidden="true">
+          <span className="gal-h__progress-fill" ref={progressFillRef} />
+        </div>
+      </div>
+
+      {/* ---------- Mobile stacked editorial ---------- */}
+      <div className="gal-mobile">
+        <div className="shell">
+          <div className="gal-mobile__head">
+            <div className="section-index eyebrow" style={{ color: "var(--champagne)", opacity: 1 }}>
+              <span className="section-index__num">03</span>
+              <span className="eyebrow-rule">The Gallery</span>
+            </div>
+            <h2 className="gal-mobile__title">
+              Light <em>&amp;</em> Form
+            </h2>
+          </div>
+
           {GALLERY_ITEMS.map((item, i) => (
             <button
               key={item.id}
               type="button"
-              className={`gallery__item gallery__item--${i + 1}`}
-              data-cursor="VIEW"
+              className={`gal-m__item${i % 3 === 1 ? " gal-m__item--wide" : ""}`}
+              data-gal-m-item=""
               aria-label={`View ${item.title} full-screen`}
               onClick={() => setLightboxIndex(i)}
             >
-              <span className="gallery__media img-mask">
+              <span className="gal-m__media">
                 <img src={item.image} alt={item.alt} loading="lazy" />
               </span>
-              <span className="gallery__caption">
-                <span className="gallery__caption-title">{item.title}</span>
+              <span className="gal-m__caption">
+                <span className="gal-m__caption-title">{item.title}</span>
                 <span className="eyebrow">{item.category}</span>
               </span>
             </button>
           ))}
         </div>
-
-        <div className="motion-strip">
-          <div className="motion-strip__label eyebrow">
-            <span>Motion Study — Scroll</span>
-            <span>Velocity Blur · Directional</span>
-          </div>
-          <div className="motion-strip__track" ref={stripTrack}>
-            {MOTION_STRIP.map((src, i) => (
-              <div className="motion-strip__item" key={`${src}-${i}`}>
-                <img src={src} alt="" aria-hidden="true" loading="lazy" />
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
 
+      {/* ---------- Cinematic lightbox ---------- */}
       {current && lightboxIndex !== null && (
         <div
           className="lightbox is-open"
@@ -215,12 +271,7 @@ export default function Gallery() {
             <span className="eyebrow">
               {String(lightboxIndex + 1).padStart(2, "0")} / {String(GALLERY_ITEMS.length).padStart(2, "0")}
             </span>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Close full-screen view"
-              onClick={closeLightbox}
-            >
+            <button type="button" className="icon-btn" aria-label="Close full-screen view" onClick={closeLightbox}>
               <X size={16} strokeWidth={1.5} />
             </button>
           </div>
@@ -245,20 +296,10 @@ export default function Gallery() {
               </span>
             </div>
             <div className="lightbox__nav">
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Previous image"
-                onClick={() => stepLightbox(-1)}
-              >
+              <button type="button" className="icon-btn" aria-label="Previous image" onClick={() => stepLightbox(-1)}>
                 <ArrowLeft size={16} strokeWidth={1.5} />
               </button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Next image"
-                onClick={() => stepLightbox(1)}
-              >
+              <button type="button" className="icon-btn" aria-label="Next image" onClick={() => stepLightbox(1)}>
                 <ArrowRight size={16} strokeWidth={1.5} />
               </button>
             </div>

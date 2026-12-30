@@ -4,6 +4,15 @@ import { gsap, ScrollTrigger, scrollTo, EASE, prefersReducedMotion } from "../li
 import { BRAND, NAV_LINKS } from "../data/site";
 import Magnetic from "./Magnetic";
 
+const MENU_IMAGES = [
+  "/images/hero-salon.jpg",
+  "/images/service-haircut.jpg",
+  "/images/service-colour.jpg",
+  "/images/service-bridal.jpg",
+  "/images/gallery-beauty.jpg",
+  "/images/salon-interior-1.jpg",
+];
+
 interface NavigationProps {
   revealed: boolean;
   onOpenBooking: (serviceId?: string) => void;
@@ -13,6 +22,7 @@ export default function Navigation({ revealed, onOpenBooking }: NavigationProps)
   const [solid, setSolid] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState("");
+  const [menuIdx, setMenuIdx] = useState(0);
   const nav = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -173,6 +183,11 @@ export default function Navigation({ revealed, onOpenBooking }: NavigationProps)
       </header>
 
       <div ref={menu} className={`mobile-menu${menuOpen ? " is-open" : ""}`} aria-hidden={!menuOpen}>
+        <div className="mobile-menu__visual" aria-hidden="true">
+          {MENU_IMAGES.map((src, i) => (
+            <img key={src} src={src} alt="" loading="lazy" className={i === menuIdx ? "is-on" : ""} />
+          ))}
+        </div>
         <nav className="mobile-menu__list" aria-label="Mobile navigation">
           {NAV_LINKS.map(({ label, href }, i) => (
             <div className="mobile-menu__item" key={href}>
@@ -180,6 +195,7 @@ export default function Navigation({ revealed, onOpenBooking }: NavigationProps)
                 href={href}
                 className="mobile-menu__link"
                 tabIndex={menuOpen ? 0 : -1}
+                onMouseEnter={() => setMenuIdx(i)}
                 onClick={(e) => {
                   e.preventDefault();
                   go(href);

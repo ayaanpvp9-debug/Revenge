@@ -6,7 +6,7 @@ import Preloader from "./components/Preloader";
 import CustomCursor from "./components/CustomCursor";
 import Navigation from "./components/Navigation";
 import Hero from "./sections/Hero";
-import Manifesto from "./sections/Manifesto";
+import BrandStory from "./sections/BrandStory";
 import About from "./sections/About";
 import Services from "./sections/Services";
 import Gallery from "./sections/Gallery";
@@ -101,7 +101,7 @@ export default function App() {
 
       <main>
         <Hero revealed={revealed} onOpenBooking={openBooking} />
-        <Manifesto />
+        <BrandStory />
         <About />
         <Services onOpenBooking={openBooking} />
         <Gallery />

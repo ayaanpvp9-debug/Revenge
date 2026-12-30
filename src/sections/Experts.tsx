@@ -17,6 +17,25 @@ export default function Experts() {
         });
 
       if (!prefersReducedMotion()) {
+        root.current?.querySelectorAll<HTMLElement>(".expert__media img").forEach((img) => {
+          gsap.fromTo(
+            img,
+            { yPercent: -4 },
+            {
+              yPercent: 4,
+              ease: "none",
+              scrollTrigger: {
+                trigger: img.closest(".expert") as HTMLElement,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
+            }
+          );
+        });
+      }
+
+      if (!prefersReducedMotion()) {
         root.current?.querySelectorAll("[data-expert-bit]").forEach((bit) => {
           gsap.fromTo(
             bit,
@@ -52,6 +71,9 @@ export default function Experts() {
         <div className="experts__grid">
           {EXPERTS.map((expert, i) => (
             <article className="expert" key={expert.id}>
+              <span className="expert__ghost-num" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
               <div className="img-mask expert__media">
                 <img src={expert.image} alt={expert.alt} loading="lazy" />
               </div>

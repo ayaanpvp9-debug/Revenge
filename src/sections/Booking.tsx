@@ -45,6 +45,8 @@ export default function Booking({ requestedServiceId, requestKey }: BookingProps
   const [submitting, setSubmitting] = useState(false);
   const [reference, setReference] = useState("");
   const panelStage = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<HTMLDivElement>(null);
+  const bandImg = useRef<HTMLImageElement>(null);
   const firstRequest = useRef(true);
 
   // External "Reserve this ritual" requests preselect the service
@@ -63,6 +65,42 @@ export default function Booking({ requestedServiceId, requestKey }: BookingProps
   }, [requestKey, requestedServiceId]);
 
   // Directional blur transition between steps
+  // Finale band: parallax photograph + kinetic headline (Scene 06 invitation)
+  useEffect(() => {
+    if (!bandRef.current || prefersReducedMotion()) return;
+    const ctx = gsap.context(() => {
+      if (bandImg.current) {
+        gsap.fromTo(
+          bandImg.current,
+          { yPercent: -6 },
+          {
+            yPercent: 6,
+            ease: "none",
+            scrollTrigger: { trigger: bandRef.current, start: "top bottom", end: "bottom top", scrub: true },
+          }
+        );
+      }
+      const chars = bandRef.current?.querySelectorAll("[data-char]");
+      if (chars && chars.length) {
+        gsap.fromTo(
+          chars,
+          { yPercent: 118, opacity: 0, filter: "blur(12px)" },
+          {
+            yPercent: 0,
+            opacity: 1,
+            filter: "blur(0px)",
+            duration: 1.2,
+            stagger: 0.022,
+            ease: "expo.out",
+            clearProps: "filter",
+            scrollTrigger: { trigger: bandRef.current, start: "top 82%", once: true },
+          }
+        );
+      }
+    }, bandRef);
+    return () => ctx.revert();
+  }, []);
+
   useEffect(() => {
     if (!panelStage.current || prefersReducedMotion()) return;
     gsap.fromTo(
@@ -163,6 +201,27 @@ export default function Booking({ requestedServiceId, requestKey }: BookingProps
   return (
     <section className="section section--espresso booking" id="booking" aria-label="Reserve an appointment">
       <div className="shell">
+        <div className="finale-band" ref={bandRef}>
+          <img
+            ref={bandImg}
+            src="/images/finale.jpg"
+            alt="Editorial beauty campaign — flowing champagne silk in golden backlight"
+            loading="lazy"
+          />
+          <div className="finale-band__veil" aria-hidden="true" />
+          <div className="finale-band__overlay">
+            <div>
+              <span className="eyebrow eyebrow--champagne">Scene Six — The Final Invitation</span>
+              <SplitText
+                lines={["Your moment", "awaits."]}
+                as="h2"
+                className="finale-band__title"
+                italicWords={["awaits."]}
+              />
+            </div>
+          </div>
+        </div>
+
         <div className="booking__layout">
           <aside className="booking__aside">
             <div>
