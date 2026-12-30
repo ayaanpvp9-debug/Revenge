@@ -3,6 +3,11 @@ import { gsap, EASE, revealMaskedImage, prefersReducedMotion } from "../lib/moti
 import { EXPERTS } from "../data/site";
 import SectionHeading from "../components/SectionHeading";
 
+/**
+ * Scene — Our Experts, redesigned as editorial credit rows:
+ * oversized numerals, alternating portrait placement, hairline rules.
+ * Portraits remain clearly-labelled placeholders.
+ */
 export default function Experts() {
   const root = useRef<HTMLElement>(null);
 
@@ -10,14 +15,11 @@ export default function Experts() {
     if (!root.current) return;
     const ctx = gsap.context(() => {
       root.current
-        ?.querySelectorAll<HTMLElement>(".expert__media")
-        .forEach((media) => {
-          const wrap = media.parentElement;
-          if (wrap) revealMaskedImage(media.closest(".expert") as HTMLElement, "top 88%");
-        });
+        ?.querySelectorAll<HTMLElement>(".expert-row__media")
+        .forEach((media) => revealMaskedImage(media, "top 88%"));
 
       if (!prefersReducedMotion()) {
-        root.current?.querySelectorAll<HTMLElement>(".expert__media img").forEach((img) => {
+        root.current?.querySelectorAll<HTMLElement>(".expert-row__media img").forEach((img) => {
           gsap.fromTo(
             img,
             { yPercent: -4 },
@@ -25,7 +27,7 @@ export default function Experts() {
               yPercent: 4,
               ease: "none",
               scrollTrigger: {
-                trigger: img.closest(".expert") as HTMLElement,
+                trigger: img.closest(".expert-row") as HTMLElement,
                 start: "top bottom",
                 end: "bottom top",
                 scrub: true,
@@ -33,9 +35,7 @@ export default function Experts() {
             }
           );
         });
-      }
 
-      if (!prefersReducedMotion()) {
         root.current?.querySelectorAll("[data-expert-bit]").forEach((bit) => {
           gsap.fromTo(
             bit,
@@ -68,27 +68,29 @@ export default function Experts() {
           right={<span className="placeholder-note">Placeholder identities · portraits are editorial samples</span>}
         />
 
-        <div className="experts__grid">
+        <div className="experts__list">
           {EXPERTS.map((expert, i) => (
-            <article className="expert" key={expert.id}>
-              <span className="expert__ghost-num" aria-hidden="true">
+            <article className="expert-row" key={expert.id}>
+              <span className="expert-row__num" aria-hidden="true">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <div className="img-mask expert__media">
+              <div className="img-mask expert__media expert-row__media">
                 <img src={expert.image} alt={expert.alt} loading="lazy" />
               </div>
-              <div className="expert__head" data-expert-bit>
-                <h3 className="expert__name">{expert.name}</h3>
-                <span className="eyebrow" style={{ color: "var(--beige)" }}>
-                  0{i + 1}
+              <div className="expert-row__body">
+                <h3 className="expert__name" data-expert-bit>
+                  {expert.name}
+                </h3>
+                <p className="expert__role eyebrow" data-expert-bit>
+                  {expert.role}
+                </p>
+                <p className="expert__bio" data-expert-bit>
+                  {expert.bio}
+                </p>
+                <span className="placeholder-note" data-expert-bit style={{ marginTop: "1.1rem" }}>
+                  Placeholder profile
                 </span>
               </div>
-              <p className="expert__role eyebrow" data-expert-bit>
-                {expert.role}
-              </p>
-              <p className="expert__bio" data-expert-bit>
-                {expert.bio}
-              </p>
             </article>
           ))}
         </div>

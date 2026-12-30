@@ -22,7 +22,7 @@ export default function BrandStory() {
     if (!root.current) return;
 
     if (prefersReducedMotion()) {
-      gsap.set(root.current.querySelectorAll(".brandstory__word"), { opacity: 1 });
+      gsap.set(root.current.querySelectorAll(".brandstory__word"), { opacity: 1, yPercent: 0 });
       return;
     }
 
@@ -56,15 +56,12 @@ export default function BrandStory() {
           )
           .fromTo(
             words ?? [],
-            { opacity: 0.13, y: 18, filter: "blur(6px)" },
+            { yPercent: 118 },
             {
-              opacity: 1,
-              y: 0,
-              filter: "blur(0px)",
+              yPercent: 0,
               ease: "none",
-              duration: 1.6,
-              stagger: 0.09,
-              clearProps: "filter",
+              duration: 1.7,
+              stagger: 0.085,
             },
             0.35
           )
@@ -108,8 +105,8 @@ export default function BrandStory() {
             const clean = word.replace(/[.,—]/g, "").toLowerCase();
             const node = ITALIC_WORDS.has(clean) ? <em>{word}</em> : word;
             return (
-              <span className="brandstory__word" key={i}>
-                {node}
+              <span className="bw-mask" key={i}>
+                <span className="brandstory__word">{node}</span>
               </span>
             );
           })}

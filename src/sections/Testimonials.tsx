@@ -21,8 +21,8 @@ export default function Testimonials() {
     if (!quoteRef.current || prefersReducedMotion()) return;
     gsap.fromTo(
       quoteRef.current,
-      { opacity: 0, x: 56, filter: "blur(12px)" },
-      { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.95, ease: "expo.out", clearProps: "filter" }
+      { opacity: 0, y: 64, rotationX: 10, transformPerspective: 900, filter: "blur(12px)" },
+      { opacity: 1, y: 0, rotationX: 0, filter: "blur(0px)", duration: 1.05, ease: "expo.out", clearProps: "filter" }
     );
   }, [index]);
 

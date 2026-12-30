@@ -234,17 +234,20 @@ export function revealSplitText(
     return;
   }
 
+  // Reselected language: squash-and-shear settle (scaleY + skewY resolve with the rise)
   gsap.fromTo(
     targets,
-    { yPercent, opacity: 0, filter: `blur(${blur}px)` },
+    { yPercent, opacity: 0, filter: `blur(${blur}px)`, skewY: 9, scaleY: 1.22 },
     {
       yPercent: 0,
       opacity: 1,
       filter: "blur(0px)",
+      skewY: 0,
+      scaleY: 1,
       duration: 1.15,
       stagger,
       ease: EASE.expo,
-      clearProps: "filter",
+      clearProps: "filter,transform",
       scrollTrigger: { trigger: container, start, once: true },
     }
   );
@@ -262,16 +265,17 @@ export function revealMaskedImage(container: HTMLElement, start = "top 88%") {
   const tl = gsap.timeline({
     scrollTrigger: { trigger: container, start, once: true },
   });
+  // Reselected language: horizontal curtain wipe, image drifts against it
   tl.fromTo(
     container,
-    { clipPath: "inset(0% 0% 100% 0%)" },
+    { clipPath: "inset(0% 0% 0% 100%)" },
     { clipPath: "inset(0% 0% 0% 0%)", duration: 1.35, ease: EASE.inOut }
   );
   if (inner) {
     tl.fromTo(
       inner,
-      { scale: 1.22 },
-      { scale: 1.08, duration: 1.7, ease: EASE.expo },
+      { scale: 1.22, xPercent: -7 },
+      { scale: 1.08, xPercent: 0, duration: 1.7, ease: EASE.expo },
       0
     );
   }

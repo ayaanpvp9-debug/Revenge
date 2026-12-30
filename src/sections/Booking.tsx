@@ -105,8 +105,19 @@ export default function Booking({ requestedServiceId, requestKey }: BookingProps
     if (!panelStage.current || prefersReducedMotion()) return;
     gsap.fromTo(
       panelStage.current,
-      { opacity: 0, x: 64 * direction, filter: "blur(14px)" },
-      { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.8, ease: "expo.out", clearProps: "filter" }
+      {
+        opacity: 0,
+        y: 26,
+        clipPath: direction === 1 ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)",
+      },
+      {
+        opacity: 1,
+        y: 0,
+        clipPath: "inset(0% 0% 0% 0%)",
+        duration: 0.85,
+        ease: "expo.out",
+        clearProps: "clipPath,filter",
+      }
     );
   }, [stage, direction]);
 
