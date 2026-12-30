@@ -31,6 +31,8 @@ uniform float u_seed;
 uniform vec2 u_res;
 uniform vec2 u_sizeA;
 uniform vec2 u_sizeB;
+uniform float u_mode;
+uniform float u_dir;
 
 vec2 coverUv(vec2 uv, vec2 img) {
   float ca = u_res.x / u_res.y;
@@ -64,29 +66,53 @@ void main() {
   vec2 uvA = coverUv(zuv, u_sizeA);
   vec2 uvB = coverUv(zuv, u_sizeB);
 
-  float n1 = noise(zuv * 3.0 + u_seed);
-  float n2 = noise(zuv * 3.0 + u_seed + vec2(19.7, 7.3));
-  vec2 disp = vec2(n1 - 0.5, n2 - 0.5) * 0.5 * wave;
+  vec3 col;
+  if (u_mode > 0.5) {
+    // WHIP PAN — outgoing smears out of frame, incoming whips in,
+    // a warm light band sweeps through the frame mid-transition.
+    vec2 offA = vec2(u_dir * p * 0.5, 0.0);
+    vec2 offB = vec2(u_dir * (p - 1.0) * 0.5, 0.0);
+    vec3 cA = vec3(0.0);
+    vec3 cB = vec3(0.0);
+    for (int i = 0; i < 5; i++) {
+      float f = float(i) / 4.0 - 0.5;
+      vec2 smear = vec2(f * wave * 0.09, f * wave * 0.012);
+      cA += texture2D(u_texA, uvA + offA + smear * (1.0 - p * 0.4)).rgb;
+      cB += texture2D(u_texB, uvB + offB + smear * p).rgb;
+    }
+    cA /= 5.0;
+    cB /= 5.0;
+    col = mix(cA, cB, p);
+    float bx = u_dir > 0.0 ? p : 1.0 - p;
+    float band = pow(max(0.0, 1.0 - abs(zuv.x - bx) * 4.5), 3.0) * wave;
+    col += vec3(0.95, 0.84, 0.60) * band * 0.5;
+  } else {
+    // DISPLACEMENT — noise warp + directional smear + chromatic split
+    float n1 = noise(zuv * 3.0 + u_seed);
+    float n2 = noise(zuv * 3.0 + u_seed + vec2(19.7, 7.3));
+    vec2 disp = vec2(n1 - 0.5, n2 - 0.5) * 0.5 * wave;
 
-  vec3 cA = vec3(0.0);
-  vec3 cB = vec3(0.0);
-  for (int i = 0; i < 4; i++) {
-    float f = float(i) / 3.0 - 0.5;
-    vec2 off = vec2(f, f * 0.4) * 0.055 * wave;
-    cA += texture2D(u_texA, uvA + disp * (0.35 + 0.65 * p) + off * (1.0 - p)).rgb;
-    cB += texture2D(u_texB, uvB - disp * (0.35 + 0.65 * (1.0 - p)) + off * p).rgb;
+    vec3 cA = vec3(0.0);
+    vec3 cB = vec3(0.0);
+    for (int i = 0; i < 4; i++) {
+      float f = float(i) / 3.0 - 0.5;
+      vec2 off = vec2(f, f * 0.4) * 0.055 * wave;
+      cA += texture2D(u_texA, uvA + disp * (0.35 + 0.65 * p) + off * (1.0 - p)).rgb;
+      cB += texture2D(u_texB, uvB - disp * (0.35 + 0.65 * (1.0 - p)) + off * p).rgb;
+    }
+    cA /= 4.0;
+    cB /= 4.0;
+
+    float ca = wave * 0.014;
+    cB.r = texture2D(u_texB, uvB + vec2(ca, 0.0)).r;
+    cB.b = texture2D(u_texB, uvB - vec2(ca, 0.0)).b;
+
+    col = mix(cA, cB, p);
   }
-  cA /= 4.0;
-  cB /= 4.0;
 
-  float ca = wave * 0.014;
-  cB.r = texture2D(u_texB, uvB + vec2(ca, 0.0)).r;
-  cB.b = texture2D(u_texB, uvB - vec2(ca, 0.0)).b;
-
-  vec3 col = mix(cA, cB, p);
   float vig = 1.0 - 0.16 * smoothstep(0.45, 1.05, length(v_uv - 0.5));
   gl_FragColor = vec4(col * vig, 1.0);
-}`;
+}}`;
 
 function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLShader | null {
   const shader = gl.createShader(type);
@@ -130,9 +156,11 @@ export class DisplacementStage {
   private front = 0;
   private progress = 0;
   private seed = 0;
+  private mode = 0;
+  private dir = 1;
   private raf = 0;
   private busy = false;
-  private pending: string | null = null;
+  private pending: { src: string; duration: number; mode: number; dir: number } | null = null;
   private destroyed = false;
   private frameNotified = false;
 
@@ -171,7 +199,7 @@ export class DisplacementStage {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    ["u_texA", "u_texB", "u_progress", "u_seed", "u_res", "u_sizeA", "u_sizeB"].forEach((name) => {
+    ["u_texA", "u_texB", "u_progress", "u_seed", "u_res", "u_sizeA", "u_sizeB", "u_mode", "u_dir"].forEach((name) => {
       this.uniforms[name] = gl.getUniformLocation(program, name);
     });
 
@@ -237,6 +265,8 @@ export class DisplacementStage {
 
     gl.uniform1f(this.uniforms.u_progress, this.progress);
     gl.uniform1f(this.uniforms.u_seed, this.seed);
+    gl.uniform1f(this.uniforms.u_mode, this.mode);
+    gl.uniform1f(this.uniforms.u_dir, this.dir);
     gl.uniform2f(this.uniforms.u_res, this.canvas.width, this.canvas.height);
     gl.uniform2f(this.uniforms.u_sizeA, front.w, front.h);
     gl.uniform2f(this.uniforms.u_sizeB, back.w, back.h);
@@ -261,22 +291,26 @@ export class DisplacementStage {
   }
 
   /** Cross-displace to a new image. Latest request wins while busy. */
-  transitionTo(src: string, duration = 1150): Promise<boolean> {
+  transitionTo(src: string, duration = 1150, opts: { mode?: number; dir?: number } = {}): Promise<boolean> {
     if (!this.available || this.destroyed) return Promise.resolve(false);
+    const mode = opts.mode ?? 0;
+    const dir = opts.dir ?? 1;
     if (this.busy) {
-      this.pending = src;
+      this.pending = { src, duration, mode, dir };
       return Promise.resolve(true);
     }
-    return this.runTransition(src, duration);
+    return this.runTransition(src, duration, mode, dir);
   }
 
-  private async runTransition(src: string, duration: number): Promise<boolean> {
+  private async runTransition(src: string, duration: number, mode = 0, dir = 1): Promise<boolean> {
     const back = 1 - this.front;
     const img = await loadImage(src);
     if (!img || this.destroyed) return false;
     this.upload(back, img);
 
     this.busy = true;
+    this.mode = mode;
+    this.dir = dir;
     this.seed = Math.random() * 100;
     const start = performance.now();
 
@@ -298,9 +332,9 @@ export class DisplacementStage {
           this.render();
           resolve(true);
           if (this.pending && !this.destroyed) {
-            const nextSrc = this.pending;
+            const next = this.pending;
             this.pending = null;
-            void this.runTransition(nextSrc, duration);
+            void this.runTransition(next.src, next.duration, next.mode, next.dir);
           }
         }
       };

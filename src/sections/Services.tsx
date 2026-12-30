@@ -62,9 +62,11 @@ export default function Services({ onOpenBooking }: ServicesProps) {
   /* Image displacement + copy choreography on ritual change */
   useLayoutEffect(() => {
     if (activeIdx === prevIdxRef.current) return;
+    const dir = activeIdx > prevIdxRef.current ? 1 : -1;
     prevIdxRef.current = activeIdx;
 
-    stageRef.current?.transitionTo(SERVICES[activeIdx].image, 1150);
+    // Whip-pan transition — direction follows the scroll (or the tap)
+    stageRef.current?.transitionTo(SERVICES[activeIdx].image, 1200, { mode: 1, dir });
 
     if (!root.current || reduced) return;
     const chars = root.current.querySelectorAll(".svc-cine__title [data-char]");
