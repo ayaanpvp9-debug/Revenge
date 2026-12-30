@@ -38,6 +38,11 @@ export default function Footer({ onOpenBooking }: FooterProps) {
 
   return (
     <footer className="site-footer" ref={root}>
+      <div className="footer-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 90" preserveAspectRatio="none" focusable="false">
+          <path d="M0,64 C240,12 480,96 720,54 C960,16 1200,82 1440,36 L1440,90 L0,90 Z" />
+        </svg>
+      </div>
       <div className="shell">
         <div className="site-footer__wordmark" ref={wordmark} aria-hidden="true">
           AURELL<em>e</em>

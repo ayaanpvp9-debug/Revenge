@@ -1351,3 +1351,419 @@ html {
     order: 1;
   }
 }
+
+/* ==========================================================================
+   FIGMA-TEMPLATE PASS — modern template patterns translated into our
+   cinematic system: pill controls, soft radii, duotone washes, frosted
+   cards, quick-action contact tiles, date-strip booking, wave footer.
+   References viewed: GraceSalon + Natural Touch (Figma Community).
+   ========================================================================== */
+
+/* ---------- Pill controls (template signature) ---------- */
+.btn {
+  border-radius: 999px;
+}
+
+.icon-btn {
+  border-radius: 50%;
+}
+
+/* ---------- Soft radii on photography ---------- */
+.hero2__panel {
+  border-radius: 16px;
+}
+
+.gal-h__media {
+  border-radius: 18px;
+}
+
+.expert-row__media {
+  border-radius: 18px;
+}
+
+.about .img-mask {
+  border-radius: 18px;
+}
+
+.finale-band {
+  border-radius: 22px;
+}
+
+.contact__map {
+  border-radius: 20px;
+}
+
+/* ---------- Duotone wash on gallery + expert photography ---------- */
+.gal-h__media::before,
+.expert-row__media::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(160deg, rgba(216, 197, 165, 0.16), rgba(74, 52, 44, 0.22));
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.gal-h__media img,
+.expert-row__media img {
+  filter: saturate(0.88);
+}
+
+/* ---------- Services frosted-glass info card ---------- */
+.svc-cine__card {
+  margin-top: 1.6rem;
+  padding: 1.4rem 1.6rem;
+  border: 1px solid var(--line-light);
+  border-radius: 20px;
+  background: rgba(21, 21, 21, 0.42);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.svc-cine__card .svc-cine__desc {
+  margin-top: 0;
+}
+
+/* ---------- Testimonials: white template card ---------- */
+.testimonials__stage {
+  background: #fffdf9;
+  border: 1px solid var(--line-dark);
+  border-radius: 24px;
+  padding: clamp(1.8rem, 4vw, 3.2rem);
+  box-shadow: 0 24px 60px rgba(36, 28, 25, 0.08);
+}
+
+/* ---------- Booking: ivory card on the dark scene ---------- */
+.booking__panel {
+  background: #fffdf9;
+  border-color: var(--line-dark);
+  border-radius: 24px;
+  color: var(--espresso);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
+}
+
+.booking__panel .booking__stage-title {
+  color: var(--espresso);
+}
+
+.booking__panel .booking__stage-sub {
+  color: #8a7252;
+}
+
+.booking__panel .booking__option {
+  border-color: var(--line-dark);
+  border-radius: 14px;
+  color: var(--espresso);
+}
+
+.booking__panel .booking__option:hover {
+  border-color: #8a7252;
+}
+
+.booking__panel .booking__option.is-selected {
+  background: var(--espresso);
+  border-color: var(--espresso);
+  color: var(--ivory);
+}
+
+.booking__panel .booking__label {
+  color: #8a7252;
+}
+
+.booking__panel .booking__input {
+  color: var(--espresso);
+  border-bottom-color: var(--line-dark);
+  color-scheme: light;
+}
+
+.booking__panel .booking__input::placeholder {
+  color: rgba(36, 28, 25, 0.35);
+}
+
+.booking__panel .booking__input:focus {
+  border-bottom-color: #8a7252;
+}
+
+.booking__panel .booking__input.is-invalid {
+  border-bottom-color: #b4552d;
+}
+
+.booking__panel .booking__input option {
+  background: #fffdf9;
+  color: var(--espresso);
+}
+
+.booking__panel .booking__error {
+  color: #b4552d;
+}
+
+.booking__panel .booking__time {
+  border-color: var(--line-dark);
+  border-radius: 10px;
+  color: var(--espresso);
+}
+
+.booking__panel .booking__time:hover {
+  border-color: #8a7252;
+}
+
+.booking__panel .booking__time.is-selected {
+  background: var(--espresso);
+  border-color: var(--espresso);
+  color: var(--ivory);
+}
+
+.booking__panel .booking__summary,
+.booking__panel .booking__summary-row {
+  border-color: var(--line-dark);
+}
+
+.booking__panel .booking__summary-row span:first-child {
+  color: #8a7252;
+}
+
+.booking__panel .booking__notice {
+  border-color: rgba(138, 114, 82, 0.45);
+  border-radius: 14px;
+  background: rgba(216, 197, 165, 0.18);
+  color: rgba(36, 28, 25, 0.78);
+}
+
+.booking__panel .booking__success-mark {
+  border-color: #8a7252;
+  border-radius: 50%;
+  color: #8a7252;
+}
+
+.booking__panel .booking__nav {
+  border-top-color: var(--line-dark);
+}
+
+.booking__panel .btn--light {
+  color: var(--espresso);
+  border-color: var(--espresso);
+}
+
+.booking__panel .btn--light::before {
+  background: var(--espresso);
+}
+
+.booking__panel .btn--light:hover {
+  color: var(--ivory);
+  border-color: var(--espresso);
+}
+
+.booking__panel .btn--solid-light {
+  background: var(--espresso);
+  border-color: var(--espresso);
+  color: var(--ivory);
+}
+
+.booking__panel .btn--solid-light::before {
+  background: var(--champagne);
+}
+
+.booking__panel .btn--solid-light:hover {
+  color: var(--espresso);
+  border-color: var(--champagne);
+}
+
+/* Booking date strip (template pattern) */
+.booking__dates {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.45rem;
+  scrollbar-width: none;
+}
+
+.booking__dates::-webkit-scrollbar {
+  display: none;
+}
+
+.booking__date-chip {
+  flex: 0 0 auto;
+  min-width: 3.6rem;
+  padding: 0.6rem 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  border: 1px solid var(--line-dark);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--espresso);
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+.booking__date-chip:hover {
+  border-color: #8a7252;
+}
+
+.booking__date-chip.is-selected {
+  background: var(--espresso);
+  border-color: var(--espresso);
+  color: var(--ivory);
+}
+
+.booking__date-dow,
+.booking__date-mon {
+  font-family: var(--ui);
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.booking__date-day {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+/* ---------- Contact quick-action cards ---------- */
+.contact__actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.contact-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 1.4rem 1.4rem 1.6rem;
+  overflow: hidden;
+  border: 1px solid var(--line-dark);
+  border-radius: 18px;
+  background: #fffdf9;
+  color: var(--espresso);
+  text-align: left;
+  transition: transform 0.5s var(--ease-out-expo), box-shadow 0.5s ease, border-color 0.4s ease;
+}
+
+.contact-card::after {
+  content: "";
+  position: absolute;
+  left: 1.4rem;
+  bottom: 1rem;
+  width: 2.2rem;
+  height: 2px;
+  background: var(--champagne);
+  transition: width 0.5s var(--ease-out-expo);
+}
+
+a.contact-card:hover,
+button.contact-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(138, 114, 82, 0.5);
+  box-shadow: 0 18px 40px rgba(36, 28, 25, 0.12);
+}
+
+a.contact-card:hover::after,
+button.contact-card:hover::after {
+  width: 3.6rem;
+}
+
+.contact-card__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-bottom: 0.7rem;
+  border-radius: 50%;
+  background: var(--champagne);
+  color: var(--espresso);
+}
+
+.contact-card__title {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.contact-card__note {
+  font-family: var(--ui);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--beige);
+}
+
+@media (max-width: 900px) {
+  .contact__actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- Footer wave silhouette ---------- */
+.site-footer {
+  overflow: visible;
+}
+
+.footer-wave {
+  height: clamp(3rem, 7vw, 5.5rem);
+  margin-top: calc(-1 * clamp(3rem, 7vw, 5.5rem));
+  pointer-events: none;
+}
+
+.footer-wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.footer-wave path {
+  fill: var(--ink);
+}
+
+/* ---------- Tablet (901-1100px) explicit treatment ---------- */
+@media (max-width: 1100px) {
+  /* Services rail becomes the top strip before it would collide with the title */
+  .svc-cine__index {
+    top: 9.6rem;
+    left: var(--gutter);
+    right: var(--gutter);
+    transform: none;
+    flex-direction: row;
+    overflow-x: auto;
+    text-align: left;
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
+  }
+  .svc-cine__index::-webkit-scrollbar {
+    display: none;
+  }
+  .svc-cine__index-btn {
+    flex: 0 0 auto;
+  }
+
+  .expert-row {
+    grid-template-columns: 4rem 15rem 1fr;
+    gap: 2rem;
+  }
+
+  .booking__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .booking__steps {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-top: none;
+    margin-top: 1.2rem;
+  }
+
+  .booking__step-label {
+    border-bottom: none;
+    padding: 0.7rem 1.4rem 0.7rem 0;
+  }
+
+  .site-footer__cols {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { ArrowUpRight, MapPin } from "lucide-react";
-import { gsap, prefersReducedMotion } from "../lib/motion";
+import { ArrowUpRight, AtSign, CalendarCheck, MapPin, MessageCircle } from "lucide-react";
+import { gsap, prefersReducedMotion, scrollTo } from "../lib/motion";
 import { CONTACT, GOOGLE_MAPS_EMBED_URL, WHATSAPP_NUMBER } from "../data/site";
 import SplitText from "../components/SplitText";
 import Magnetic from "../components/Magnetic";
@@ -76,6 +76,57 @@ export default function Contact() {
   return (
     <section className="section section--ivory contact" id="contact" ref={root} aria-label="Visit the maison">
       <div className="shell">
+        <div className="contact__actions">
+          <a
+            className="contact-card"
+            href={mapsSearch}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor="OPEN"
+          >
+            <span className="contact-card__icon" aria-hidden="true">
+              <MapPin size={18} strokeWidth={1.5} />
+            </span>
+            <span className="contact-card__title">Get Directions</span>
+            <span className="contact-card__note">Find us on Google Maps</span>
+          </a>
+
+          <a
+            className="contact-card"
+            href={whatsappGeneralUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor="OPEN"
+          >
+            <span className="contact-card__icon" aria-hidden="true">
+              <MessageCircle size={18} strokeWidth={1.5} />
+            </span>
+            <span className="contact-card__title">WhatsApp Us</span>
+            <span className="contact-card__note">Chat with the salon</span>
+          </a>
+
+          <button
+            type="button"
+            className="contact-card"
+            data-cursor="BOOK"
+            onClick={() => scrollTo("#booking", -10)}
+          >
+            <span className="contact-card__icon" aria-hidden="true">
+              <CalendarCheck size={18} strokeWidth={1.5} />
+            </span>
+            <span className="contact-card__title">Book Appointment</span>
+            <span className="contact-card__note">Reserve in under a minute</span>
+          </button>
+
+          <span className="contact-card contact-card--static">
+            <span className="contact-card__icon" aria-hidden="true">
+              <AtSign size={18} strokeWidth={1.5} />
+            </span>
+            <span className="contact-card__title">Instagram</span>
+            <span className="contact-card__note">{CONTACT.instagram} · placeholder</span>
+          </span>
+        </div>
+
         <div className="contact__grid">
           <div>
             <div className="section-index eyebrow">

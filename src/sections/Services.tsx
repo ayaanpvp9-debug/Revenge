@@ -279,6 +279,7 @@ export default function Services({ onOpenBooking }: ServicesProps) {
               className="svc-cine__title"
               italicWords={[italicWord]}
             />
+            <div className="svc-cine__card">
             <p className="svc-cine__desc body-copy" data-svc-bit>
               {active.description}
             </p>
@@ -315,6 +316,7 @@ export default function Services({ onOpenBooking }: ServicesProps) {
                 <span className="btn__text">Next ritual</span>
                 <ArrowRight className="btn__icon" size={13} strokeWidth={1.5} />
               </button>
+            </div>
             </div>
           </div>
         </div>

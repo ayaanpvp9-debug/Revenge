@@ -150,6 +150,20 @@ export default function Booking({ requestedServiceId, requestKey }: BookingProps
     return lines.join("\n");
   }, [service, stylist, formattedDate, time, name, phone, notes, reference]);
 
+  const dateOptions = useMemo(() => {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return Array.from({ length: 14 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      return {
+        value: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+        dow: d.toLocaleDateString("en-IN", { weekday: "short" }),
+        day: d.getDate(),
+        mon: d.toLocaleDateString("en-IN", { month: "short" }),
+      };
+    });
+  }, []);
+
   const validateStage = (): boolean => {
     const next: Record<string, string> = {};
     if (stage === 0 && !serviceId) next.service = "Please choose a ritual to continue.";
@@ -331,19 +345,33 @@ export default function Booking({ requestedServiceId, requestKey }: BookingProps
                   </div>
 
                   <div className="booking__field">
-                    <label className="booking__label" htmlFor="booking-date">Preferred date</label>
-                    <input
-                      id="booking-date"
-                      className={`booking__input${errors.date ? " is-invalid" : ""}`}
-                      type="date"
-                      min={todayISO()}
-                      value={date}
-                      onChange={(e) => {
-                        setDate(e.target.value);
-                        setErrors((er) => ({ ...er, date: "" }));
-                      }}
-                    />
-                    {errors.date && <span className="booking__error" role="alert">{errors.date}</span>}
+                    <span className="booking__label" id="booking-date-label">
+                      Preferred date — next two weeks
+                    </span>
+                    <div className="booking__dates" role="radiogroup" aria-labelledby="booking-date-label">
+                      {dateOptions.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={date === opt.value}
+                          className={`booking__date-chip${date === opt.value ? " is-selected" : ""}`}
+                          onClick={() => {
+                            setDate(opt.value);
+                            setErrors((er) => ({ ...er, date: "" }));
+                          }}
+                        >
+                          <span className="booking__date-dow">{opt.dow}</span>
+                          <span className="booking__date-day">{opt.day}</span>
+                          <span className="booking__date-mon">{opt.mon}</span>
+                        </button>
+                      ))}
+                    </div>
+                    {errors.date && (
+                      <span className="booking__error" role="alert">
+                        {errors.date}
+                      </span>
+                    )}
                   </div>
 
                   <div className="booking__field">
