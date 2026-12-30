@@ -24,6 +24,9 @@ services:
     # The app is built as a single-file HTML (JS/CSS inlined),
     # so index.html must never be cached; photos can be cached for a week.
     headers:
+      - path: /
+        name: Cache-Control
+        value: no-cache
       - path: /index.html
         name: Cache-Control
         value: no-cache
