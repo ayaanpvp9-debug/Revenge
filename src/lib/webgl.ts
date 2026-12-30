@@ -209,7 +209,7 @@ export class DisplacementStage {
   resize() {
     const gl = this.gl;
     if (!gl || this.destroyed) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 901 ? 1.5 : 1.75);
     const w = Math.max(1, Math.round(this.canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(this.canvas.clientHeight * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {

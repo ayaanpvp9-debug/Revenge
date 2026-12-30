@@ -28,7 +28,7 @@ export default function Experience() {
   /* WebGL stage init */
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || reduced || window.innerWidth < 901) return;
+    if (!canvas || reduced) return;
     const disp = new DisplacementStage(canvas);
     if (!disp.available) return;
     stageRef.current = disp;
@@ -66,7 +66,7 @@ export default function Experience() {
     if (!root.current || reduced) return;
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 901px)", () => {
+    mm.add("(min-width: 0px)", () => {
       const ctx = gsap.context(() => {
         const title = root.current?.querySelector<HTMLElement>(".experience__title");
         if (title) revealSplitText(title, { start: "top 92%", stagger: 0.02 });
@@ -117,46 +117,6 @@ export default function Experience() {
     return () => mm.revert();
   }, [reduced]);
 
-  /* Mobile stacked sequence reveals */
-  useEffect(() => {
-    if (!mobileRoot.current || reduced) return;
-    const ctx = gsap.context(() => {
-      mobileRoot.current?.querySelectorAll<HTMLElement>(".experience-mobile__item").forEach((item) => {
-        const img = item.querySelector("img");
-        const copy = item.querySelector(".experience-mobile__copy");
-        const tl = gsap.timeline({
-          scrollTrigger: { trigger: item, start: "top 85%", once: true },
-        });
-        tl.fromTo(
-          item,
-          { clipPath: "inset(0% 0% 100% 0%)" },
-          { clipPath: "inset(0% 0% 0% 0%)", duration: 1.2, ease: "power3.inOut" }
-        );
-        if (img) {
-          tl.fromTo(img, { scale: 1.22 }, { scale: 1, duration: 1.6, ease: "expo.out" }, 0);
-          // Continuous scroll parallax while the scene crosses the viewport
-          gsap.fromTo(
-            img,
-            { yPercent: -5 },
-            {
-              yPercent: 5,
-              ease: "none",
-              scrollTrigger: { trigger: item, start: "top bottom", end: "bottom top", scrub: true },
-            }
-          );
-        }
-        if (copy) {
-          tl.fromTo(
-            copy,
-            { y: 30, opacity: 0, filter: "blur(8px)" },
-            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.9, ease: "expo.out", clearProps: "filter" },
-            0.35
-          );
-        }
-      });
-    }, mobileRoot);
-    return () => ctx.revert();
-  }, [reduced]);
 
   return (
     <div id="experience">

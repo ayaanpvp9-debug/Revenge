@@ -18,7 +18,6 @@ export default function Gallery() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const lightboxImg = useRef<HTMLImageElement>(null);
   const lightboxRoot = useRef<HTMLDivElement>(null);
-  const mobileTrackRef = useRef<HTMLDivElement>(null);
 
   const closeLightbox = useCallback(() => setLightboxIndex(null), []);
 
@@ -35,7 +34,7 @@ export default function Gallery() {
     if (!root.current || reduced) return;
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 901px)", () => {
+    mm.add("(min-width: 0px)", () => {
       const ctx = gsap.context(() => {
         const track = trackRef.current;
         const viewport = viewportRef.current;
@@ -81,61 +80,10 @@ export default function Gallery() {
       return () => ctx.revert();
     });
 
-    mm.add("(max-width: 900px)", () => {
-      const ctx = gsap.context(() => {
-        root.current?.querySelectorAll<HTMLElement>("[data-gal-m-item]").forEach((item) => {
-          gsap.fromTo(
-            item,
-            { y: 44, opacity: 0, filter: "blur(9px)" },
-            {
-              y: 0,
-              opacity: 1,
-              filter: "blur(0px)",
-              duration: 1.05,
-              ease: EASE.expo,
-              clearProps: "filter",
-              scrollTrigger: { trigger: item, start: "top 92%", once: true },
-            }
-          );
-        });
-      }, root);
-      return () => ctx.revert();
-    });
 
     return () => mm.revert();
   }, [reduced]);
 
-  /* Swipe velocity blur for the mobile film strip */
-  useEffect(() => {
-    const track = mobileTrackRef.current;
-    if (!track || reduced) return;
-    const imgs = Array.from(track.querySelectorAll<HTMLElement>(".gal-m__media img"));
-    const proxy = { blur: 0 };
-    const blurTo = gsap.quickTo(proxy, "blur", {
-      duration: 0.35,
-      ease: "power3.out",
-      onUpdate: () => {
-        const f = `blur(${proxy.blur.toFixed(2)}px)`;
-        imgs.forEach((img) => {
-          img.style.filter = f;
-        });
-      },
-    });
-    let lastX = track.scrollLeft;
-    let idle: number | undefined;
-    const onScroll = () => {
-      const dx = Math.abs(track.scrollLeft - lastX);
-      lastX = track.scrollLeft;
-      blurTo(Math.min(7, dx / 2.5));
-      window.clearTimeout(idle);
-      idle = window.setTimeout(() => blurTo(0), 150);
-    };
-    track.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      track.removeEventListener("scroll", onScroll);
-      window.clearTimeout(idle);
-    };
-  }, [reduced]);
 
   /* Lightbox open / navigate animation */
   useEffect(() => {
@@ -254,45 +202,6 @@ export default function Gallery() {
 
         <div className="gal-h__progress" aria-hidden="true">
           <span className="gal-h__progress-fill" ref={progressFillRef} />
-        </div>
-      </div>
-
-      {/* ---------- Mobile stacked editorial ---------- */}
-      <div className="gal-mobile">
-        <div className="shell">
-          <div className="gal-mobile__head">
-            <div className="section-index eyebrow" style={{ color: "var(--champagne)", opacity: 1 }}>
-              <span className="section-index__num">03</span>
-              <span className="eyebrow-rule">The Gallery</span>
-            </div>
-            <h2 className="gal-mobile__title">
-              Light <em>&amp;</em> Form
-            </h2>
-          </div>
-
-          <div className="gal-m__track" ref={mobileTrackRef}>
-          {GALLERY_ITEMS.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`gal-m__item${i % 3 === 1 ? " gal-m__item--wide" : ""}`}
-              data-gal-m-item=""
-              aria-label={`View ${item.title} full-screen`}
-              onClick={() => setLightboxIndex(i)}
-            >
-              <span className="gal-m__media">
-                <img src={item.image} alt={item.alt} loading="lazy" />
-              </span>
-              <span className="gal-m__caption">
-                <span className="gal-m__caption-title">{item.title}</span>
-                <span className="eyebrow">{item.category}</span>
-              </span>
-            </button>
-          ))}
-          </div>
-          <p className="eyebrow" style={{ color: "var(--champagne)", marginTop: "1.4rem" }}>
-            Swipe to traverse — tap a frame to enlarge
-          </p>
         </div>
       </div>
 

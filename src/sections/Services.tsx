@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { gsap, EASE, bindVelocityBlur, prefersReducedMotion, scrollTo } from "../lib/motion";
+import { gsap, EASE, prefersReducedMotion, scrollTo } from "../lib/motion";
 import { DisplacementStage } from "../lib/webgl";
 import { SERVICES } from "../data/site";
 import SplitText from "../components/SplitText";
@@ -43,7 +43,7 @@ export default function Services({ onOpenBooking }: ServicesProps) {
   /* WebGL stage init (capable desktop only) */
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || reduced || window.innerWidth < 901) return;
+    if (!canvas || reduced) return;
     const stage = new DisplacementStage(canvas);
     if (!stage.available) return;
     stageRef.current = stage;
@@ -90,7 +90,7 @@ export default function Services({ onOpenBooking }: ServicesProps) {
     if (!root.current || reduced) return;
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 901px)", () => {
+    mm.add("(min-width: 0px)", () => {
       const ctx = gsap.context(() => {
         const tween = gsap.timeline({
           defaults: { ease: "none" },
@@ -118,52 +118,6 @@ export default function Services({ onOpenBooking }: ServicesProps) {
       return () => ctx.revert();
     });
 
-    mm.add("(max-width: 900px)", () => {
-      const ctx = gsap.context(() => {
-        const rows = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-svc-row]") ?? []);
-        rows.forEach((row, i) => {
-          // Entrance with directional blur settle
-          gsap.fromTo(
-            row,
-            { y: 46, opacity: 0, filter: "blur(8px)" },
-            {
-              y: 0,
-              opacity: 1,
-              filter: "blur(0px)",
-              duration: 1,
-              ease: EASE.expo,
-              clearProps: "filter",
-              scrollTrigger: { trigger: row, start: "top 94%", once: true },
-            }
-          );
-          // Stacked-card depth: each covered card recedes and dims
-          if (i < rows.length - 1) {
-            gsap.to(row, {
-              scale: 0.93,
-              filter: "brightness(0.7)",
-              ease: "none",
-              scrollTrigger: {
-                trigger: rows[i + 1],
-                start: "top bottom",
-                end: "top top+=150",
-                scrub: true,
-              },
-            });
-          }
-        });
-      }, root);
-      // Touch-friendly velocity blur on the photography (lighter, still gated)
-      const cleanups: (() => void)[] = [];
-      root.current?.querySelectorAll<HTMLElement>(".svc-row__media img").forEach((img) => {
-        cleanups.push(
-          bindVelocityBlur(img, { axis: "y", maxBlur: 3, maxShift: 8, sensitivity: 300, allowMobile: true })
-        );
-      });
-      return () => {
-        cleanups.forEach((fn) => fn());
-        ctx.revert();
-      };
-    });
 
     return () => mm.revert();
   }, [reduced]);
@@ -228,14 +182,24 @@ export default function Services({ onOpenBooking }: ServicesProps) {
               </div>
               <div className="svc-cine__segments" aria-hidden="true">
                 {SERVICES.map((service, i) => (
-                  <span key={service.id} className={`svc-seg${i < activeIdx ? " is-done" : ""}`}>
-                    <span
-                      className="svc-seg__fill"
-                      ref={(node) => {
-                        segFillRefs.current[i] = node;
-                      }}
-                    />
-                  </span>
+                  <button
+                    key={service.id}
+                    type="button"
+                    className="svc-seg-btn"
+                    data-cursor="VIEW"
+                    aria-label={`Go to ${service.title}`}
+                    aria-current={i === activeIdx ? "true" : undefined}
+                    onClick={() => jumpTo(i)}
+                  >
+                    <span className={`svc-seg${i < activeIdx ? " is-done" : ""}`}>
+                      <span
+                        className="svc-seg__fill"
+                        ref={(node) => {
+                          segFillRefs.current[i] = node;
+                        }}
+                      />
+                    </span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -298,44 +262,6 @@ export default function Services({ onOpenBooking }: ServicesProps) {
         </div>
       </div>
 
-      {/* ---------- Mobile editorial list ---------- */}
-      <div className="svc-mobile">
-        <div className="shell">
-          <div className="svc-mobile__head">
-            <div className="section-index eyebrow" style={{ color: "var(--champagne)", opacity: 1 }}>
-              <span className="section-index__num">02</span>
-              <span className="eyebrow-rule">The Rituals</span>
-            </div>
-            <h2 className="svc-mobile__title">
-              Eight rituals, <em>one philosophy.</em>
-            </h2>
-          </div>
-
-          {SERVICES.map((service) => (
-            <article className="svc-row" key={service.id} data-svc-row>
-              <div className="svc-row__media">
-                <img src={service.image} alt={service.alt} loading="lazy" />
-              </div>
-              <div>
-                <span className="svc-row__num">— {service.num}</span>
-                <h3 className="svc-row__title">{service.title}</h3>
-                <p className="svc-row__desc">{service.description}</p>
-                <span className="svc-row__meta eyebrow">
-                  {service.price} · {service.duration}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn--solid-light"
-                  onClick={() => onOpenBooking(service.id)}
-                >
-                  <span className="btn__text">Reserve</span>
-                  <ArrowUpRight className="btn__icon" size={13} strokeWidth={1.5} />
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
     </section>
   );
 }

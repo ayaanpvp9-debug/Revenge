@@ -28,7 +28,7 @@ export default function BrandStory() {
 
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 901px)", () => {
+    mm.add("(min-width: 0px)", () => {
       const ctx = gsap.context(() => {
         const words = root.current?.querySelectorAll(".brandstory__word");
         const tl = gsap.timeline({
@@ -79,61 +79,6 @@ export default function BrandStory() {
       return () => ctx.revert();
     });
 
-    mm.add("(max-width: 900px)", () => {
-      const ctx = gsap.context(() => {
-        const words = root.current?.querySelectorAll(".brandstory__word");
-        if (words && words.length) {
-          gsap.fromTo(
-            words,
-            { opacity: 0.13 },
-            {
-              opacity: 1,
-              ease: "none",
-              stagger: 0.05,
-              scrollTrigger: { trigger: root.current, start: "top 78%", end: "bottom 42%", scrub: true },
-            }
-          );
-        }
-        gsap.fromTo(
-          media.current,
-          { clipPath: "inset(9% 5% 9% 5%)" },
-          {
-            clipPath: "inset(0% 0% 0% 0%)",
-            ease: "none",
-            scrollTrigger: { trigger: root.current, start: "top bottom", end: "top top+=40%", scrub: true },
-          }
-        );
-        gsap.fromTo(
-          media.current!.querySelector("img")!,
-          { scale: 1.22 },
-          {
-            scale: 1.08,
-            ease: "none",
-            scrollTrigger: {
-              trigger: root.current,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-            },
-          }
-        );
-        gsap.fromTo(
-          root.current?.querySelectorAll("[data-brandstory-bit]") ?? [],
-          { y: 28, opacity: 0, filter: "blur(8px)" },
-          {
-            y: 0,
-            opacity: 1,
-            filter: "blur(0px)",
-            duration: 1,
-            stagger: 0.09,
-            ease: "expo.out",
-            clearProps: "filter",
-            scrollTrigger: { trigger: root.current, start: "top 72%", once: true },
-          }
-        );
-      }, root);
-      return () => ctx.revert();
-    });
 
     return () => mm.revert();
   }, []);

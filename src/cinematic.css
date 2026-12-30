@@ -198,34 +198,14 @@
 }
 
 @media (max-width: 900px) {
-  .brandstory {
-    height: auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .brandstory__media {
-    position: relative;
-    height: 56svh;
-    inset: auto;
-  }
-  .brandstory__veil {
-    display: none;
+  .brandstory__statement {
+    font-size: clamp(1.9rem, 8vw, 3rem);
   }
   .brandstory__ghost {
-    display: none;
+    font-size: 7rem;
   }
-  .brandstory__content {
-    height: auto;
-    padding-top: 3rem;
-    padding-bottom: 4rem;
-    background: linear-gradient(0deg, rgba(21, 21, 21, 0.98), rgba(21, 21, 21, 0.9));
-  }
-  .brandstory__word {
-    opacity: 1;
-  }
-  .brandstory__statement {
-    font-size: clamp(2rem, 8.4vw, 3.2rem);
+  .brandstory__meta {
+    gap: 0.5rem 1.4rem;
   }
 }
 
@@ -463,101 +443,6 @@
   transform: translateX(0);
 }
 
-@media (max-width: 900px) {
-  .svc-cine {
-    display: none;
-  }
-}
-
-/* Services mobile editorial list */
-.svc-mobile {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .svc-mobile {
-    display: block;
-  }
-}
-
-.svc-mobile__head {
-  padding-bottom: 2.5rem;
-}
-
-.svc-mobile__title {
-  margin: 1.2rem 0 0;
-  font-family: var(--serif);
-  font-size: clamp(2.6rem, 10vw, 4.2rem);
-  font-weight: 300;
-  line-height: 0.95;
-  text-transform: uppercase;
-  letter-spacing: -0.03em;
-}
-
-.svc-mobile__title em {
-  font-family: var(--serif-alt);
-  font-style: italic;
-  text-transform: none;
-  color: var(--champagne-light);
-}
-
-.svc-row {
-  display: grid;
-  grid-template-columns: 36% 1fr;
-  gap: 1.6rem;
-  padding-block: 2rem;
-  border-top: 1px solid var(--line-light);
-  align-items: start;
-}
-
-.svc-row__media {
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-}
-
-.svc-row__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.svc-row__num {
-  font-family: var(--serif);
-  font-style: italic;
-  color: var(--champagne);
-  font-size: 1.05rem;
-}
-
-.svc-row__title {
-  margin: 0.5rem 0 0.7rem;
-  font-family: var(--serif);
-  font-size: clamp(1.7rem, 5.4vw, 2.3rem);
-  font-weight: 400;
-  line-height: 1.02;
-}
-
-.svc-row__desc {
-  margin: 0 0 1.1rem;
-  font-size: 0.88rem;
-  line-height: 1.7;
-  color: rgba(245, 240, 232, 0.66);
-}
-
-.svc-row__meta {
-  display: block;
-  color: var(--champagne);
-  margin-bottom: 1.3rem;
-}
-
-@media (max-width: 560px) {
-  .svc-row {
-    grid-template-columns: 1fr;
-  }
-  .svc-row__media {
-    aspect-ratio: 16 / 11;
-  }
-}
-
 /* ---------- GALLERY — horizontal film strip ---------- */
 .gal {
   background: var(--espresso);
@@ -731,90 +616,6 @@
   will-change: transform;
 }
 
-@media (max-width: 900px) {
-  .gal-h {
-    display: none;
-  }
-}
-
-/* Gallery mobile stacked editorial */
-.gal-mobile {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .gal-mobile {
-    display: block;
-  }
-}
-
-.gal-mobile__head {
-  padding-bottom: 2.5rem;
-}
-
-.gal-mobile__title {
-  margin: 1.2rem 0 0;
-  font-family: var(--serif);
-  font-size: clamp(2.6rem, 10vw, 4.2rem);
-  font-weight: 300;
-  line-height: 0.95;
-  text-transform: uppercase;
-  letter-spacing: -0.03em;
-}
-
-.gal-mobile__title em {
-  font-family: var(--serif-alt);
-  font-style: italic;
-  text-transform: none;
-  color: var(--champagne-light);
-}
-
-.gal-m__item {
-  display: block;
-  width: 92%;
-  margin-bottom: 3.2rem;
-  padding: 0;
-  text-align: left;
-  color: var(--ivory);
-}
-
-.gal-m__item:nth-child(even) {
-  margin-left: auto;
-  width: 84%;
-}
-
-.gal-m__media {
-  display: block;
-  overflow: hidden;
-  aspect-ratio: 4 / 5;
-  background: #191311;
-}
-
-.gal-m__item--wide .gal-m__media {
-  aspect-ratio: 5 / 4;
-}
-
-.gal-m__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.gal-m__caption {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding-top: 0.75rem;
-  color: rgba(245, 240, 232, 0.6);
-}
-
-.gal-m__caption-title {
-  font-family: var(--serif);
-  font-size: 1.25rem;
-  color: var(--ivory);
-}
-
 /* ---------- EXPERIENCE — WebGL stage ---------- */
 .exp-cine__zoom {
   position: absolute;
@@ -837,10 +638,10 @@
 
 @media (max-width: 900px) {
   .experience {
-    display: none;
+    display: block;
   }
   .experience-mobile {
-    display: block;
+    display: none;
   }
 }
 
@@ -1077,67 +878,61 @@
   transform: rotate(45deg);
 }
 
-/* ---------- Services mobile: sticky stacking cards ---------- */
+/* ---------- Same scenes, small screens ---------- */
+.svc-seg-btn {
+  display: inline-flex;
+  background: none;
+  border: 0;
+  padding: 0.5rem 0.3rem;
+  cursor: pointer;
+}
+
+.svc-cine__segments {
+  align-items: center;
+}
+
 @media (max-width: 900px) {
-  .svc-row {
-    position: sticky;
-    top: 5.4rem;
-    display: block;
-    margin-bottom: 9vh;
-    padding: 0.9rem 0.9rem 1.7rem;
-    border: 1px solid var(--line-light);
-    background: #1e1714;
-    will-change: transform, filter;
+  .svc-cine__index {
+    display: none;
   }
-
-  .svc-row__media {
-    aspect-ratio: 16 / 10;
-    margin-bottom: 1.2rem;
+  .svc-cine__hint {
+    display: none;
   }
-
-  .svc-row__media img {
-    will-change: transform, filter;
+  .svc-cine__title {
+    font-size: clamp(2.6rem, 12vw, 4.4rem);
   }
-
-  /* Experience mobile imagery gets parallax headroom */
-  .experience-mobile__item img {
-    height: 120%;
-    top: -10%;
-    will-change: transform;
+  .svc-cine__inner {
+    padding-top: 6rem;
+  }
+  .svc-cine__meta {
+    gap: 0.8rem 1.6rem;
+  }
+  .svc-cine__ghost {
+    font-size: 9rem;
+  }
+  .gal-h__head {
+    padding-top: 6rem;
+  }
+  .gal-h__panel-intro {
+    width: min(30rem, 78vw);
+  }
+  .gal-h__title {
+    font-size: clamp(2.6rem, 11vw, 4.5rem);
+  }
+  .gal-h__item {
+    width: clamp(15rem, 68vw, 20rem);
+  }
+  .gal-h__item--wide {
+    width: clamp(19rem, 84vw, 26rem);
   }
 }
 
-/* ---------- Gallery mobile: swipeable film strip ---------- */
-@media (max-width: 900px) {
-  .gal-m__track {
-    display: flex;
-    gap: 1.1rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
-    padding-bottom: 0.6rem;
+/* Reduced motion keeps the calm stacked experience fallback */
+@media (prefers-reduced-motion: reduce) {
+  .experience {
+    display: none !important;
   }
-
-  .gal-m__track::-webkit-scrollbar {
-    display: none;
-  }
-
-  .gal-m__item {
-    flex: 0 0 76vw;
-    width: auto;
-    margin-bottom: 0;
-    scroll-snap-align: center;
-  }
-
-  .gal-m__item:nth-child(even) {
-    margin-left: 0;
-    width: auto;
-  }
-
-  .gal-m__media img {
-    will-change: filter, transform;
+  .experience-mobile {
+    display: block !important;
   }
 }
